@@ -1,10 +1,17 @@
 // The asynchronous cache: the same cache, with awaits and per-key coalesced loads.
-// Exclude wasm-gc until moonc fixes the core/async vs moonbitlang/async scheduler global mismatch.
-supported_targets = "+native+wasm+js"
-
 import {
   "moonbitstack/moonkart",
   "moonbitlang/async",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/ref",
 }
+
+// Exclude wasm-gc for async tests until moonc fixes the core/async vs moonbitlang/async scheduler global mismatch.
+
+options(
+  targets: {
+    "cache_test.mbt": [ "native", "wasm", "js" ],
+    "reload_test.mbt": [ "native", "wasm", "js" ],
+    "sharded_test.mbt": [ "native", "wasm", "js" ],
+  },
+)
