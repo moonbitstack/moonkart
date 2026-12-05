@@ -1,6 +1,6 @@
 name = "moonbitstack/moonkart"
 
-version = "0.2.1"
+version = "0.2.2"
 
 readme = "README.md"
 
@@ -42,10 +42,10 @@ keywords = [
 description = "A cache for MoonBit: bounded by count or weight, with expiry, loaders and eviction listeners."
 
 import {
-  "moonbitstack/moonast@0.3.2",
+  "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
-  "moonbitlang/async@0.22.5",
-  "moonbitstack/moonbase@0.5.1",
+  "moonbitlang/async@0.22.11",
+  "moonbitstack/moonbase@0.5.2",
 }
 
 source = "src"

@@ -23,9 +23,9 @@ pub fn[K, V] encode_record(
   let vb = encode_value(value)
   buf.write_byte(record_put)
   buf.write_int_le(kb.length())
-  buf.write_bytes(kb.exact_view())
+  buf.write_bytesview(kb.exact_view())
   buf.write_int_le(vb.length())
-  buf.write_bytes(vb.exact_view())
+  buf.write_bytesview(vb.exact_view())
   buf.to_bytes()
 }
 
@@ -93,6 +93,6 @@ pub fn[K] encode_delete(encode_key : (K) -> Bytes, key : K) -> Bytes {
   let kb = encode_key(key)
   buf.write_byte(record_del)
   buf.write_int_le(kb.length())
-  buf.write_bytes(kb.exact_view())
+  buf.write_bytesview(kb.exact_view())
   buf.to_bytes()
 }

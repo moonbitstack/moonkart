@@ -240,7 +240,7 @@ pub async fn[K : Eq + Hash, V] DiskCache::compact(
         let start = record.slot.to_int()
         let body = view.exact_view(start~, end=start + record.len)
         self.tier.restore(key, out.length().to_int64(), record.len)
-        out.write_bytes(body)
+        out.write_bytesview(body)
       }
     }
   }
