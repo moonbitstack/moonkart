@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>moonkart</title><path d="M7 19L32 32V59L7 46Z" fill="#bb9464"/><path d="M57 19L32 32V59L57 46Z" fill="#d8b787"/><path d="M32 6L57 19L32 32L7 19Z" fill="#ecd0a3"/><path d="M19.5 12.5L44.5 25.5V31L19.5 18Z" fill="#a97f4d" opacity=".85"/><path d="M44.5 25.5V31" stroke="#a97f4d" stroke-width="0"/><path d="M41 39.5l10-5.2v7.4l-10 5.2Z" fill="#f7ecd6"/><path d="M43 41.3l6-3.1M43 44.2l4-2.1" stroke="#6d4a29" stroke-width="1.2" stroke-linecap="round"/><path d="M32 6L57 19L32 32L7 19ZM7 19V46L32 59L57 46V19M32 32V59" fill="none" stroke="#6d4a29" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moonkart</title>
+  <polygon points="32,8 54,20 32,32 10,20" fill="#eab364"/>
+  <polygon points="10,20 32,32 32,56 10,44" fill="#c9873b"/>
+  <polygon points="54,20 32,32 32,56 54,44" fill="#a86a28"/>
+  <polygon points="21,14 43,26 39,28.5 17,16.5" fill="#fef3c7" fill-opacity="0.75"/>
+  <path d="M32 8L54 20V44L32 56L10 44V20Z" fill="none" stroke="#5c3814" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>
