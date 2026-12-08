@@ -176,3 +176,43 @@ test "the tinylfu segment ratios are honoured at the boundary" {
   assert_eq(c.size(), 16L)
   assert_eq(c.policy_size().to_int64(), 16L)
 }
+
+///|
+test "arc_cache and lfu_cache satisfy cache contracts and memoize reuses results" {
+  let arc_p = @policy.new_arc(cap=2L)
+  let ac = @moonkart.new(arc_p)
+  ac.set("a", 1)
+  ac.set("b", 2)
+  ignore(ac.get("a"))
+  ac.set("c", 3)
+  assert_eq(ac.size(), 2L)
+  assert_eq(ac.contains("a"), true)
+  assert_eq(ac.contains("c"), true)
+  assert_true(arc_p.target() >= 0L)
+
+  let ac2 = @moonkart.arc_cache(cap=2L)
+  ac2.set(1, "x")
+  ac2.set(2, "y")
+  assert_eq(ac2.size(), 2L)
+
+  let lc = @moonkart.lfu_cache(cap=2L)
+  lc.set("hot", 10)
+  lc.set("cold", 20)
+  ignore(lc.get("hot"))
+  lc.set("new", 30)
+  assert_eq(lc.contains("hot"), true)
+  assert_eq(lc.contains("cold"), false)
+  assert_eq(lc.contains("new"), true)
+
+  let calls = Ref(0)
+  let square = @moonkart.memoize(
+    fn(x : Int32) -> Int32 {
+      calls.val = calls.val + 1
+      x * x
+    },
+    cap=4L,
+  )
+  assert_eq(square(5), 25)
+  assert_eq(square(5), 25)
+  assert_eq(calls.val, 1)
+}

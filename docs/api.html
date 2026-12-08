@@ -55,20 +55,24 @@
 <h2>moonkart</h2>
 <p>The cache itself: constructors, reads and writes, expiry, invalidation, and the counters.</p>
 <h3 class="api__h">Functions and values</h3><dl class="api">
+<dt><code>fn[K : Eq + Hash, V] arc_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
+<dd>A cache using Adaptive Replacement Cache (ARC): balances recency (<code>T1</code>) and frequency (<code>T2</code>) automatically via ghost lists (<code>B1</code>, <code>B2</code>) without fixed ratio tuning.</dd>
 <dt><code>fn[K, V] default_config() -&gt; Config[K, V]</code></dt>
-<dd>A config with every knob at its default: no weigher (each entry weighs one), the system clock, no expiry, no listener.</dd>
+<dd>A config with every knob at its default: no weigher (each entry weighs one), the deterministic zero clock, no expiry, no listener.</dd>
 <dt><code>fn[K, V] infallible_loader((K) -&gt; V) -&gt; (K) -&gt; V raise</code></dt>
 <dd>Adapts an infallible loader to the raising loader type <code>get_with</code> and <code>try_get_with</code> accept. Use it when producing a value cannot fail, so the call site needs no error handling while still sharing one read path.</dd>
+<dt><code>fn[K : Eq + Hash, V] lfu_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
+<dd>A cache that evicts the least frequently used entries, breaking frequency ties by least-recent access in O(1) time.</dd>
 <dt><code>fn[K : Eq + Hash, V] lru_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
 <dd>A cache that evicts least-recently-used entries.</dd>
+<dt><code>fn[K : Eq + Hash, V] memoize((K) -&gt; V, cap? : Int64) -&gt; (K) -&gt; V</code></dt>
+<dd>Memoizes a pure function <code>f</code> behind a bounded W-TinyLFU cache of capacity <code>cap</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] new(&amp;@policy.Policy, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
 <dd>Builds a cache from a policy and the individual knobs. Capacity belongs to the policy: pass <code>cap</code> or <code>max_weight</code> to the policy preset, not here.</dd>
 <dt><code>fn[K : Eq + Hash, V] new_with_config(&amp;@policy.Policy, Config[K, V]) -&gt; Cache[K, V]</code></dt>
 <dd>Builds a cache from a policy and a <code>Config</code> bundle.</dd>
 <dt><code>fn[K : Eq + Hash, V] s3fifo_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
 <dd>A cache using the S3-FIFO-inspired second-chance FIFO: entries that were read since they entered get another round before eviction, which resists scan and one-hit-wonder patterns.</dd>
-<dt><code>fn system_clock() -&gt; Int64</code></dt>
-<dd>The default clock, built from the runtime clock in milliseconds. Callers may pass their own clock to make expiry deterministic.</dd>
 <dt><code>fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
 <dd>A cache using W-TinyLFU (the default): a small admission window feeds a frequency-guarded segmented LRU, so frequently used entries survive even after they age out of recency.</dd>
 <dt><code>fn[K, V] tti(Int64) -&gt; Expiry[K, V]</code></dt>
@@ -78,7 +82,7 @@
 </dl>
 <h3 class="api__h">Types and methods</h3><dl class="api">
 <dt><code>struct Cache[K, V]</code></dt>
-<dd>A bounded cache generic over key <code>K</code> and value <code>V</code>. The eviction strategy is erased behind the open <code>Policy</code> contract, so one <code>Cache</code> type serves every strategy; <code>new</code> accepts a third-party policy without changing this type. The default strategy, chosen by <code>tinylfu_cache</code>, is W-TinyLFU; <code>lru_cache</code> and <code>s3fifo_cache</code> provide the other shipped strategies.</dd>
+<dd>A bounded cache generic over key <code>K</code> and value <code>V</code>. The eviction strategy is erased behind the open <code>Policy</code> contract, so one <code>Cache</code> type serves every strategy; <code>new</code> accepts a third-party policy without changing this type. The default strategy, chosen by <code>tinylfu_cache</code>, is W-TinyLFU; <code>lru_cache</code>, <code>s3fifo_cache</code>, <code>arc_cache</code>, and <code>lfu_cache</code> provide the other shipped strategies.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::contains(Self[K, V], K) -&gt; Bool</code></dt>
 <dd>Whether <code>key</code> is present and not expired. Expired entries are purged and report as absent. This is a presence check: it neither refreshes a time-to-idle deadline nor counts a hit.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::entry(Self[K, V], K) -&gt; Entry[K, V]</code></dt>
@@ -237,6 +241,10 @@
 <h2>policy</h2>
 <p>Eviction policies. The cache sees them only through this contract, so a third-party policy plugs in without touching it.</p>
 <h3 class="api__h">Functions and values</h3><dl class="api">
+<dt><code>fn new_arc(cap? : Int64, max_weight? : Int64) -&gt; Arc</code></dt>
+<dd>Creates an ARC policy bounded by <code>cap</code> (entry count) or <code>max_weight</code> (total weight).</dd>
+<dt><code>fn new_lfu(cap? : Int64, max_weight? : Int64) -&gt; Lfu</code></dt>
+<dd>Creates an LFU policy bounded by <code>cap</code> (entry count) or <code>max_weight</code> (total weight).</dd>
 <dt><code>fn new_lru(cap? : Int64, max_weight? : Int64) -&gt; Lru</code></dt>
 <dd>Creates an LRU policy. Set at most one of <code>max_weight</code> (evict by weight) or <code>cap</code> (evict by entry count).</dd>
 <dt><code>fn new_s3fifo(cap? : Int64, max_weight? : Int64) -&gt; S3Fifo</code></dt>
@@ -251,8 +259,34 @@
 <h3 class="api__h">Types and methods</h3><dl class="api">
 <dt><code>enum Admission</code></dt>
 <dd>How a newcomer earns a place where room is already taken. The in-memory policies decide this themselves; a second tier over a slower medium takes it as a knob, because there a wrong decision costs a write as well.</dd>
+<dt><code>struct Arc</code></dt>
+<dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
+<dt><code>fn Arc::admit(Self, Int64, Int64, Int32) -&gt; Array[Int64]</code></dt>
+<dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
+<dt><code>fn Arc::forget(Self, Int64) -&gt; Unit</code></dt>
+<dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
+<dt><code>fn Arc::hit(Self, Int64, Int32) -&gt; Unit</code></dt>
+<dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
+<dt><code>fn Arc::lists(Self) -&gt; (Int32, Int32, Int32, Int32)</code></dt>
+<dd>Lengths of ARC&#x27;s four internal lists <code>(|T1|, |T2|, |B1|, |B2|)</code> for inspecting adaptation.</dd>
+<dt><code>fn Arc::size(Self) -&gt; Int32</code></dt>
+<dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
+<dt><code>fn Arc::target(Self) -&gt; Int64</code></dt>
+<dd>Current adaptive weight target <code>p</code> assigned to the recency region <code>T1</code>.</dd>
 <dt><code>struct IntrusiveList</code></dt>
 <dd>A doubly linked list keyed by id, with <code>0</code> as the empty marker so valid ids (which start at 1) never collide with it. Every mutable piece lives in a <code>Ref</code> so that copying the list (for example passing it to a method that takes <code>self</code> by value) still mutates the one shared list.</dd>
+<dt><code>struct Lfu</code></dt>
+<dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
+<dt><code>fn Lfu::admit(Self, Int64, Int64, Int32) -&gt; Array[Int64]</code></dt>
+<dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
+<dt><code>fn Lfu::forget(Self, Int64) -&gt; Unit</code></dt>
+<dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
+<dt><code>fn Lfu::frequency(Self, Int64) -&gt; Int32?</code></dt>
+<dd>Recorded access frequency for active entry <code>id</code>, or <code>None</code> if not tracked.</dd>
+<dt><code>fn Lfu::hit(Self, Int64, Int32) -&gt; Unit</code></dt>
+<dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
+<dt><code>fn Lfu::size(Self) -&gt; Int32</code></dt>
+<dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
 <dt><code>struct Link</code></dt>
 <dd>A node of the intrusive doubly linked list used by the LRU-family policies.</dd>
 <dt><code>struct Lru</code></dt>
@@ -265,6 +299,10 @@
 <dd>Least-recently-used policy: the entry not touched for the longest time leaves first.</dd>
 <dt><code>fn Lru::size(Self) -&gt; Int32</code></dt>
 <dd>Least-recently-used policy: the entry not touched for the longest time leaves first.</dd>
+<dt><code>impl Policy for Arc</code></dt>
+<dd>Implements the methods of <code>Policy</code> for <code>Arc</code>.</dd>
+<dt><code>impl Policy for Lfu</code></dt>
+<dd>Implements the methods of <code>Policy</code> for <code>Lfu</code>.</dd>
 <dt><code>impl Policy for Lru</code></dt>
 <dd>Implements the methods of <code>Policy</code> for <code>Lru</code>.</dd>
 <dt><code>impl Policy for S3Fifo</code></dt>

@@ -48,9 +48,12 @@ type does not change when you switch strategies.
 | `tinylfu_cache` | W-TinyLFU (frequency + recency) | general workloads; keeps frequently used entries |
 | `lru_cache` | least recently used | simple, predictable recency |
 | `s3fifo_cache` | second-chance FIFO | scan floods and one-hit wonders |
+| `arc_cache` | Adaptive Replacement Cache (`T1`/`T2` + ghost lists `B1`/`B2`) | self-tuning recency vs. frequency balance |
+| `lfu_cache` | O(1) least-frequently-used with LRU tie-breaking | skewed hot-key workloads |
 
-`tinylfu_cache`, `lru_cache` and `s3fifo_cache` share the same knobs; use
-`new(policy, ...)` with your own policy if none of these fit.
+`tinylfu_cache`, `lru_cache`, `s3fifo_cache`, `arc_cache` and `lfu_cache` share
+the same knobs; `memoize(f, cap=...)` wraps a pure function in a bounded cache,
+and `new(policy, ...)` accepts any custom policy.
 
 ### Measured hit rates
 
@@ -234,8 +237,8 @@ pub fn lookup(id : Int) -> String {
 `lookup_cached(id)` reads through the cache, `lookup_cached_clear()` empties it,
 and `lookup_cached_calls()` reports how many times `lookup` itself ran — the
 number of misses, not the number of questions. The parameters are the key,
-several of them a tuple. `capacity` is 128 when nothing says, `policy` is
-`tinylfu`, `lru` or `s3fifo`, `ttl` and `tti` are durations such as `250ms`,
+several of them a tuple. `capacity` is 128 when nothing says, `policy` is `tinylfu`, `lru`, `s3fifo`,
+`arc` or `lfu`, `ttl` and `tti` are durations such as `250ms`, `60s`, `5m` or `1h`,
 `60s`, `5m` or `1h`, and `name` renames the function. An `async fn` goes through
 the asynchronous cache. A function that raises is refused, since there is
 nothing to keep when it does.
@@ -645,12 +648,12 @@ together with a `Config` bundle; `default_config()` fills in every optional knob
 
 | Item | Meaning |
 |:--|:--|
-| `lru_cache`, `s3fifo_cache`, `tinylfu_cache` | constructors for the shipped policies |
+| `lru_cache`, `s3fifo_cache`, `arc_cache`, `lfu_cache`, `tinylfu_cache` | constructors for the shipped policies |
+| `memoize(f, cap=...)` | wrap a pure function with a bounded cache |
 | `new(policy, ...)` | construct with any policy |
 | `new_with_config(policy, config)` | construct from a `Config` bundle |
-| `default_config()` | defaults for every optional knob |
+| `default_config()` | defaults for every optional knob (deterministic zero clock) |
 | `ttl(ns)`, `tti(ns)` | expiry shorthands |
-| `system_clock` | the default clock, from the runtime |
 | `set(key, value)` | insert or replace |
 | `set(key, value, expire_after=ns)` | insert or replace, with a deadline for this write only |
 | `insert(key, value)` | the same, returning the value it displaced |

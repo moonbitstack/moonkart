@@ -16,7 +16,7 @@ pub(all) struct Config[K, V] {
 
 ///|
 /// A config with every knob at its default: no weigher (each entry weighs one),
-/// the system clock, no expiry, no listener.
+/// the deterministic zero clock, no expiry, no listener.
 pub fn[K, V] default_config() -> Config[K, V] {
-  { weigher: None, clock: system_clock, expiry: None, removal_listener: None, }
+  { weigher: None, clock: zero_clock, expiry: None, removal_listener: None, }
 }

@@ -84,7 +84,12 @@ fn policy_of(name : String, where_ : String) -> String raise {
     "lru" => "lru_cache"
     "s3fifo" => "s3fifo_cache"
     "tinylfu" => "tinylfu_cache"
-    _ => fail("\{where_}: `policy` is lru, s3fifo or tinylfu, not `\{name}`")
+    "arc" => "arc_cache"
+    "lfu" => "lfu_cache"
+    _ =>
+      fail(
+        "\{where_}: `policy` is lru, s3fifo, tinylfu, arc or lfu, not `\{name}`",
+      )
   }
 }
 

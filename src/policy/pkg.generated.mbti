@@ -2,6 +2,10 @@
 package "moonbitstack/moonkart/policy"
 
 // Values
+pub fn new_arc(cap? : Int64, max_weight? : Int64) -> Arc
+
+pub fn new_lfu(cap? : Int64, max_weight? : Int64) -> Lfu
+
 pub fn new_lru(cap? : Int64, max_weight? : Int64) -> Lru
 
 pub fn new_s3fifo(cap? : Int64, max_weight? : Int64) -> S3Fifo
@@ -20,9 +24,30 @@ pub(all) enum Admission {
   TakeAll
 }
 
+pub struct Arc {
+  // private fields
+}
+pub fn Arc::admit(Self, Int64, Int64, Int32) -> Array[Int64]
+pub fn Arc::forget(Self, Int64) -> Unit
+pub fn Arc::hit(Self, Int64, Int32) -> Unit
+pub fn Arc::lists(Self) -> (Int32, Int32, Int32, Int32)
+pub fn Arc::size(Self) -> Int32
+pub fn Arc::target(Self) -> Int64
+pub impl Policy for Arc
+
 pub struct IntrusiveList {
   // private fields
 }
+
+pub struct Lfu {
+  // private fields
+}
+pub fn Lfu::admit(Self, Int64, Int64, Int32) -> Array[Int64]
+pub fn Lfu::forget(Self, Int64) -> Unit
+pub fn Lfu::frequency(Self, Int64) -> Int32?
+pub fn Lfu::hit(Self, Int64, Int32) -> Unit
+pub fn Lfu::size(Self) -> Int32
+pub impl Policy for Lfu
 
 pub struct Link {
   // private fields

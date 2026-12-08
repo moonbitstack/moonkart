@@ -35,8 +35,8 @@ priv struct Slot[V] {
 /// erased behind the open `Policy` contract, so one `Cache` type serves every
 /// strategy; [`new`] accepts a third-party policy without changing this type.
 ///
-/// The default strategy, chosen by [`tinylfu_cache`], is W-TinyLFU; [`lru_cache`]
-/// and [`s3fifo_cache`] provide the other shipped strategies.
+/// The default strategy, chosen by [`tinylfu_cache`], is W-TinyLFU; [`lru_cache`],
+/// [`s3fifo_cache`], [`arc_cache`], and [`lfu_cache`] provide the other shipped strategies.
 pub struct Cache[K, V] {
   priv state : Ref[State[K, V]]
 }
@@ -93,7 +93,7 @@ pub fn[K : Eq + Hash, V] new_with_config(
 pub fn[K : Eq + Hash, V] new(
   policy : &@policy.Policy,
   weigher? : Weigher[K, V],
-  clock~ : Clock = system_clock,
+  clock~ : Clock = zero_clock,
   expiry? : Expiry[K, V],
   removal_listener? : RemovalListener[K, V],
 ) -> Cache[K, V] {
@@ -106,7 +106,7 @@ pub fn[K : Eq + Hash, V] lru_cache(
   cap? : Int64,
   max_weight? : Int64,
   weigher? : Weigher[K, V],
-  clock~ : Clock = system_clock,
+  clock~ : Clock = zero_clock,
   expiry? : Expiry[K, V],
   removal_listener? : RemovalListener[K, V],
 ) -> Cache[K, V] {
@@ -127,12 +127,52 @@ pub fn[K : Eq + Hash, V] s3fifo_cache(
   cap? : Int64,
   max_weight? : Int64,
   weigher? : Weigher[K, V],
-  clock~ : Clock = system_clock,
+  clock~ : Clock = zero_clock,
   expiry? : Expiry[K, V],
   removal_listener? : RemovalListener[K, V],
 ) -> Cache[K, V] {
   new(
     @policy.new_s3fifo(cap?, max_weight?),
+    weigher?,
+    clock~,
+    expiry?,
+    removal_listener?,
+  )
+}
+
+///|
+/// A cache using Adaptive Replacement Cache (ARC): balances recency (`T1`) and
+/// frequency (`T2`) automatically via ghost lists (`B1`, `B2`) without fixed ratio tuning.
+pub fn[K : Eq + Hash, V] arc_cache(
+  cap? : Int64,
+  max_weight? : Int64,
+  weigher? : Weigher[K, V],
+  clock~ : Clock = zero_clock,
+  expiry? : Expiry[K, V],
+  removal_listener? : RemovalListener[K, V],
+) -> Cache[K, V] {
+  new(
+    @policy.new_arc(cap?, max_weight?),
+    weigher?,
+    clock~,
+    expiry?,
+    removal_listener?,
+  )
+}
+
+///|
+/// A cache that evicts the least frequently used entries, breaking frequency ties
+/// by least-recent access in O(1) time.
+pub fn[K : Eq + Hash, V] lfu_cache(
+  cap? : Int64,
+  max_weight? : Int64,
+  weigher? : Weigher[K, V],
+  clock~ : Clock = zero_clock,
+  expiry? : Expiry[K, V],
+  removal_listener? : RemovalListener[K, V],
+) -> Cache[K, V] {
+  new(
+    @policy.new_lfu(cap?, max_weight?),
     weigher?,
     clock~,
     expiry?,
@@ -150,7 +190,7 @@ pub fn[K : Eq + Hash, V] tinylfu_cache(
   window_ratio~ : Double = @policy.tinylfu_window_ratio,
   protected_ratio~ : Double = @policy.tinylfu_protected_ratio,
   weigher? : Weigher[K, V],
-  clock~ : Clock = system_clock,
+  clock~ : Clock = zero_clock,
   expiry? : Expiry[K, V],
   removal_listener? : RemovalListener[K, V],
 ) -> Cache[K, V] {
@@ -161,6 +201,22 @@ pub fn[K : Eq + Hash, V] tinylfu_cache(
     expiry?,
     removal_listener?,
   )
+}
+
+///|
+/// Memoizes a pure function `f` behind a bounded W-TinyLFU cache of capacity `cap`.
+pub fn[K : Eq + Hash, V] memoize(f : (K) -> V, cap~ : Int64 = 128L) -> (K) -> V {
+  let cache : Cache[K, V] = tinylfu_cache(cap~)
+  fn(k) {
+    match cache.get(k) {
+      Some(v) => v
+      None => {
+        let v = f(k)
+        cache.set(k, v)
+        v
+      }
+    }
+  }
 }
 
 ///|

@@ -1,6 +1,6 @@
 ---
 name: moonkart
-description: "Cache values in MoonBit with moonbitstack/moonkart: bounded by entry count or by weight, W-TinyLFU, LRU or S3-FIFO eviction behind one Cache type, time-to-live and time-to-idle on a clock you pass, loaders that run only on a miss, eviction events and hit statistics, a concurrent cache that can reload a stale value behind a read, second tiers on a file or in browser storage, and #kart.cached to memoise a function. Use when code repeats an expensive lookup or computation, or needs a bounded map that forgets."
+description: "Cache values in MoonBit with moonbitstack/moonkart: bounded by entry count or by weight, W-TinyLFU, LRU, S3-FIFO, ARC or LFU eviction behind one Cache type, pure deterministic explicit-clock expiry, loaders that run only on a miss, memoize, concurrent stale-while-revalidate, second tiers on a file or in browser storage, and #kart.cached."
 ---
 
 # moonkart
@@ -20,7 +20,8 @@ import {
 
 ```moonbit
 fn prices() -> @moonkart.Cache[String, Double] {
-  // W-TinyLFU keeps what is used often; lru_cache and s3fifo_cache take the same knobs.
+  // W-TinyLFU keeps what is used often; lru_cache, s3fifo_cache, arc_cache,
+  // and lfu_cache take the same knobs.
   @moonkart.tinylfu_cache(cap=10_000)
 }
 
@@ -91,7 +92,7 @@ pub fn price_of(sku : String) -> Double {
 }
 ```
 
-The generator adds `price_of_cached(sku)` beside the function, which reads through a cache, and `price_of_cached_clear()`. `policy` is `tinylfu`, `lru` or `s3fifo`;
+The generator adds `price_of_cached(sku)` beside the function, which reads through a cache, and `price_of_cached_clear()`. `policy` is `tinylfu`, `lru`, `s3fifo`, `arc` or `lfu`;
 `ttl` and `tti` take durations such as `250ms`, `60s`, `5m`, `1h`. The function must not raise. Enable it with a `dev_build` rule in `moon.mod` and a
 `dev_build(rule: "cached", input: "...", output: "...")` line in `moon.pkg`; see the repository's `src/examples/03-cached` for both files.
 
@@ -112,7 +113,7 @@ pub fn revision() -> String {
 
 ## Things that catch people out
 
-- The cache reads no clock unless you give it one: expiry needs `clock`, a nanosecond reading. `system_clock` is there for production; tests pass their own and never sleep.
+- The cache reads no clock unless you pass one (`clock=...`): non-expiring caches use a deterministic zero clock (`0L`), and expiry tests move time deterministically via their injected clock.
 - Expiry is lazy: an entry past its deadline leaves when something asks for it, so one nobody asks for keeps its place. `purge_expired()` sweeps those out and returns the count; `weight()` reports the total the weigher counted.
 - `peek` answers without counting a hit or a miss, moving the entry in the eviction order, or restarting an idle deadline. Use it to inspect a cache you also serve from.
 - `removal_listener` hears every entry that leaves, with the reason: `Capacity`, `Expired`, `Explicit` or `Replaced`. `stats()` gives hits, misses and their rates.

@@ -133,8 +133,6 @@ pub(all) struct Entry[K, V] {
 }
 
 ///|
-/// The default clock, built from the runtime clock in milliseconds. Callers may
-/// pass their own clock to make expiry deterministic.
-pub let system_clock : Clock = fn() {
-  @env.now().reinterpret_as_int64() * 1_000_000
-}
+/// A deterministic zero-reading default clock for caches built without expiry or
+/// custom clock injection. Pass `clock=...` to read real wall or monotonic time.
+let zero_clock : Clock = fn() { 0L }

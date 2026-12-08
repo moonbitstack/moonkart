@@ -6,19 +6,23 @@ import {
 }
 
 // Values
+pub fn[K : Eq + Hash, V] arc_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
+
 pub fn[K, V] default_config() -> Config[K, V]
 
 pub fn[K, V] infallible_loader((K) -> V) -> (K) -> V raise
 
+pub fn[K : Eq + Hash, V] lfu_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
+
 pub fn[K : Eq + Hash, V] lru_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
+
+pub fn[K : Eq + Hash, V] memoize((K) -> V, cap? : Int64) -> (K) -> V
 
 pub fn[K : Eq + Hash, V] new(&@policy.Policy, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
 
 pub fn[K : Eq + Hash, V] new_with_config(&@policy.Policy, Config[K, V]) -> Cache[K, V]
 
 pub fn[K : Eq + Hash, V] s3fifo_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
-
-pub fn system_clock() -> Int64
 
 pub fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
 
