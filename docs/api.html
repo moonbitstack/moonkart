@@ -472,7 +472,7 @@
 <dd>Forgets <code>key</code> and returns its record, if the tier held one. The caller writes the medium&#x27;s own delete.</dd>
 <dt><code>fn[K] Tier::frequency(Self[K], K) -&gt; Int32</code></dt>
 <dd>How often the key whose record this is has been seen lately, at most 15. The estimate comes from the sketch, so it survives the record leaving and coming back.</dd>
-<dt><code>fn[K : Eq + Hash] Tier::keys(Self[K]) -&gt; Array[K]</code></dt>
+<dt><code>fn[K] Tier::keys(Self[K]) -&gt; Array[K]</code></dt>
 <dd>Every key the tier holds, least recently used first.</dd>
 <dt><code>fn[K : Eq + Hash] Tier::new(@policy.Admission, Int64, (K) -&gt; Int32) -&gt; Self[K]</code></dt>
 <dd>A tier bounded by <code>max_bytes</code>, with <code>admission</code> deciding who gets in and <code>hash</code> mapping a key to the hash the sketch counts. A budget of zero or less means unbounded: nothing is ever evicted and the sketch stays empty.</dd>

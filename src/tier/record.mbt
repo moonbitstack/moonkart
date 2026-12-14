@@ -22,9 +22,9 @@ pub fn[K, V] encode_record(
   let kb = encode_key(key)
   let vb = encode_value(value)
   buf.write_byte(record_put)
-  buf.write_int_le(kb.length())
+  @fixed.write_i32(buf, kb.length(), order=@fixed.Little)
   buf.write_bytesview(kb.exact_view())
-  buf.write_int_le(vb.length())
+  @fixed.write_i32(buf, vb.length(), order=@fixed.Little)
   buf.write_bytesview(vb.exact_view())
   buf.to_bytes()
 }
@@ -41,7 +41,10 @@ pub fn[K, V] decode_record(
   if total < 5 || view.at(0).to_int() != 1 {
     return None
   }
-  let klen = read_i32_le(view, 1)
+  let klen = match @fixed.read_i32(view, at=1, order=@fixed.Little) {
+    Some(n) => n
+    None => return None
+  }
   if klen < 0 || 5 + klen > total {
     return None
   }
@@ -49,7 +52,10 @@ pub fn[K, V] decode_record(
   if vstart + 4 > total {
     return None
   }
-  let vlen = read_i32_le(view, vstart)
+  let vlen = match @fixed.read_i32(view, at=vstart, order=@fixed.Little) {
+    Some(n) => n
+    None => return None
+  }
   if vlen < 0 || vstart + 4 + vlen > total {
     return None
   }
@@ -76,23 +82,13 @@ pub let record_put : Byte = b'\x01'
 pub let record_del : Byte = b'\x02'
 
 ///|
-/// Reads a little-endian `i32` at `off`.
-fn read_i32_le(view : BytesView, off : Int32) -> Int32 {
-  let b0 = view.at(off).to_int()
-  let b1 = view.at(off + 1).to_int()
-  let b2 = view.at(off + 2).to_int()
-  let b3 = view.at(off + 3).to_int()
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
-}
-
-///|
 /// Encodes a delete record: the file tier's way of marking a record dead without
 /// rewriting the file.
 pub fn[K] encode_delete(encode_key : (K) -> Bytes, key : K) -> Bytes {
   let buf = @buffer.Buffer()
   let kb = encode_key(key)
   buf.write_byte(record_del)
-  buf.write_int_le(kb.length())
+  @fixed.write_i32(buf, kb.length(), order=@fixed.Little)
   buf.write_bytesview(kb.exact_view())
   buf.to_bytes()
 }

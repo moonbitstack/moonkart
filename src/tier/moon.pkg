@@ -2,6 +2,8 @@
 // frequency sketch behind value-based admission, and the bytes of one record.
 import {
   "moonbitstack/moonkart/policy",
+  "moonbitstack/moonstl/map" @stlmap,
+  "moonbitstack/moonvar/fixed",
   "moonbitlang/core/buffer",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/ref",

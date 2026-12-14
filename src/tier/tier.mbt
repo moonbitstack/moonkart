@@ -290,7 +290,7 @@ pub fn[K] Tier::note_refused(self : Tier[K]) -> Unit {
 
 ///|
 /// Every key the tier holds, least recently used first.
-pub fn[K : Eq + Hash] Tier::keys(self : Tier[K]) -> Array[K] {
+pub fn[K] Tier::keys(self : Tier[K]) -> Array[K] {
   self.order.to_array()
 }
 

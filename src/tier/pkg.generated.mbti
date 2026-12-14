@@ -45,7 +45,7 @@ pub fn[K] Tier::bytes(Self[K]) -> Int64
 pub fn[K : Eq + Hash] Tier::contains(Self[K], K) -> Bool
 pub fn[K : Eq + Hash] Tier::discharge(Self[K], K) -> Record?
 pub fn[K] Tier::frequency(Self[K], K) -> Int32
-pub fn[K : Eq + Hash] Tier::keys(Self[K]) -> Array[K]
+pub fn[K] Tier::keys(Self[K]) -> Array[K]
 pub fn[K : Eq + Hash] Tier::new(@policy.Admission, Int64, (K) -> Int32) -> Self[K]
 pub fn[K] Tier::note_refused(Self[K]) -> Unit
 pub fn[K : Eq + Hash] Tier::promote(Self[K], K) -> Unit
