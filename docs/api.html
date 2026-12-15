@@ -196,6 +196,46 @@
 <dd>An asynchronous handle around a cache. Loads are coalesced per key: while one task is computing a value for a key, other tasks asking for the same key wait for that computation instead of starting their own; tasks asking for other keys never wait on it. No lock is held while the loader runs. The only shared mutable state is the in-flight table, whose reads and writes are synchronous, so under the cooperative scheduler they never interleave. The first task to miss records a per-key <code>Lazy</code>, releases the scheduler by awaiting it, and the loader runs outside any shared critical section.</dd>
 <dt><code>fn[K, V] AsyncCache::weight(Self[K, V]) -&gt; Int64</code></dt>
 <dd>The total weight of the entries held, as <code>Cache::weight</code> reports it.</dd>
+<dt><code>struct BatchLoader[K, V]</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::batches_dispatched(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::enqueue(Self[K, V], K) -&gt; Int32</code></dt>
+<dd>Enqueues a single key into the underlying <code>BatchGather</code> buffer.</dd>
+<dt><code>fn[K, V] BatchLoader::flush(Self[K, V]) -&gt; Array[V]</code></dt>
+<dd>Flushes any keys queued via <code>enqueue</code> through <code>batch_fn</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::inner(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::keys_deduped(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::keys_loaded(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] BatchLoader::load_many(Self[K, V], ArrayView[K]) -&gt; Array[V]</code></dt>
+<dd>Loads all <code>keys</code>, serving cached entries directly, deduplicating duplicate missing keys within the batch, chunking unique misses by <code>max_batch</code> via <code>BatchGather</code>, populating the cache, and returning values aligned 1-to-1 with <code>keys</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::new(@moonkart.Cache[K, V], max_batch? : Int32, (ArrayView[K]) -&gt; Array[V]) -&gt; Self[K, V]</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>fn[K, V] BatchLoader::stats(Self[K, V]) -&gt; @moonkart.CacheStats</code></dt>
+<dd>Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization, built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.BatchGather</code>.</dd>
+<dt><code>struct FlightCache[K, V]</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] FlightCache::get(Self[K, V], K) -&gt; V?</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] FlightCache::get_or_load(Self[K, V], K, (K) -&gt; V) -&gt; (V, Bool)</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K, V] FlightCache::in_flight_count(Self[K, V]) -&gt; Int32</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K, V] FlightCache::inner(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] FlightCache::invalidate_all(Self[K, V]) -&gt; Unit</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] FlightCache::new(@moonkart.Cache[K, V]) -&gt; Self[K, V]</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] FlightCache::set(Self[K, V], K, V) -&gt; Unit</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K, V] FlightCache::size(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
+<dt><code>fn[K, V] FlightCache::stats(Self[K, V]) -&gt; @moonkart.CacheStats</code></dt>
+<dd>Synchronous singleflight cache built on <code>@moonkart.Cache</code> and <code>@moonsync/lock.FlightGroup</code>. Cache hits return <code>(value, true)</code> without invoking <code>loader</code>; cache misses coalesce concurrent calls for the same key via <code>FlightGroup::do_sync</code>, populate the cache, and return <code>(value, shared)</code>.</dd>
 <dt><code>struct Refresh[K]</code></dt>
 <dd>When a value should be reloaded, and who hears about a reload that failed. A value older than <code>after</code> still answers a read, and the loader runs behind the read to replace it. The same key has one reload in flight at a time, and a reload that raises leaves the old value in place and reports the error to <code>on_failure</code>. <code>None</code> never refreshes on its own: the value stays until it expires or is evicted. Only the asynchronous cache acts on this. The synchronous cache answers a read and returns, with nowhere to run a reload, so a value there changes only when something writes it.</dd>
 <dt><code>struct ShardedCache[K, V]</code></dt>
