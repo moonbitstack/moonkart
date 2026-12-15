@@ -673,6 +673,8 @@ together with a `Config` bundle; `default_config()` fills in every optional knob
 | `refresh_every(ns)` | a refresh window for `@moonkart/concurrent` |
 | `AsyncCache::get_with(key, loader, refresh_after=ns)` | a stale value answers, and is reloaded behind the read |
 | `AsyncCache::settle()` | run the reloads that are waiting |
+| `FlightCache::get_or_load(key, loader)` | synchronous singleflight coalescing backed by `@moonsync/lock.FlightGroup` |
+| `BatchLoader::load_many(keys)` | *Haxl*-style deduplicated micro-batch loading backed by `@moonsync/lock.BatchGather` |
 | `StorageCache::open(...)`, `apply_storage_event(key)`, `local_storage()` | the second tier over a store of strings |
 | `@policy.TakeAll`, `@policy.ByValue` | how a second tier spends its last byte |
 

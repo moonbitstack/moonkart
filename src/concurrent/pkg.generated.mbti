@@ -33,6 +33,32 @@ pub fn[K, V] AsyncCache::stats(Self[K, V]) -> @moonkart.CacheStats
 pub async fn[K : Eq + Hash, V] AsyncCache::try_get_with(Self[K, V], K, async (K) -> V?, refresh_after? : Int64) -> V?
 pub fn[K, V] AsyncCache::weight(Self[K, V]) -> Int64
 
+pub struct BatchLoader[K, V] {
+  // private fields
+}
+pub fn[K, V] BatchLoader::batches_dispatched(Self[K, V]) -> Int64
+pub fn[K, V] BatchLoader::enqueue(Self[K, V], K) -> Int32
+pub fn[K, V] BatchLoader::flush(Self[K, V]) -> Array[V]
+pub fn[K, V] BatchLoader::inner(Self[K, V]) -> @moonkart.Cache[K, V]
+pub fn[K, V] BatchLoader::keys_deduped(Self[K, V]) -> Int64
+pub fn[K, V] BatchLoader::keys_loaded(Self[K, V]) -> Int64
+pub fn[K : Eq + Hash, V] BatchLoader::load_many(Self[K, V], ArrayView[K]) -> Array[V]
+pub fn[K, V] BatchLoader::new(@moonkart.Cache[K, V], max_batch? : Int32, (ArrayView[K]) -> Array[V]) -> Self[K, V]
+pub fn[K, V] BatchLoader::stats(Self[K, V]) -> @moonkart.CacheStats
+
+pub struct FlightCache[K, V] {
+  // private fields
+}
+pub fn[K : Eq + Hash, V] FlightCache::get(Self[K, V], K) -> V?
+pub fn[K : Eq + Hash, V] FlightCache::get_or_load(Self[K, V], K, (K) -> V) -> (V, Bool)
+pub fn[K, V] FlightCache::in_flight_count(Self[K, V]) -> Int32
+pub fn[K, V] FlightCache::inner(Self[K, V]) -> @moonkart.Cache[K, V]
+pub fn[K : Eq + Hash, V] FlightCache::invalidate_all(Self[K, V]) -> Unit
+pub fn[K : Eq + Hash, V] FlightCache::new(@moonkart.Cache[K, V]) -> Self[K, V]
+pub fn[K : Eq + Hash, V] FlightCache::set(Self[K, V], K, V) -> Unit
+pub fn[K, V] FlightCache::size(Self[K, V]) -> Int64
+pub fn[K, V] FlightCache::stats(Self[K, V]) -> @moonkart.CacheStats
+
 pub(all) struct Refresh[K] {
   after : Int64?
   on_failure : ((K, Error) -> Unit)?

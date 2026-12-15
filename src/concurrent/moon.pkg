@@ -1,10 +1,16 @@
 // The asynchronous cache: the same cache, with awaits and per-key coalesced loads.
 import {
   "moonbitstack/moonkart",
+  "moonbitstack/moonsync/lock" @synclock,
   "moonbitlang/async",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/ref",
 }
+
+import {
+  "moonbitlang/core/bench",
+  "moonbitstack/moonsync" @sync,
+} for "test"
 
 // Exclude wasm-gc for async tests until moonc fixes the core/async vs moonbitlang/async scheduler global mismatch.
 

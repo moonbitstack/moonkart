@@ -118,6 +118,20 @@ pub fn revision() -> String {
 - `peek` answers without counting a hit or a miss, moving the entry in the eviction order, or restarting an idle deadline. Use it to inspect a cache you also serve from.
 - `removal_listener` hears every entry that leaves, with the reason: `Capacity`, `Expired`, `Explicit` or `Replaced`. `stats()` gives hits, misses and their rates.
 - A weight-bounded cache needs both `max_weight` and a `weigher`; `cap` and `max_weight` are alternatives.
+
+## Coalesced batch loading
+
+`BatchLoader` (backed by `@moonsync/lock.BatchGather`) deduplicates misses, chunks them into `max_batch`, and populates the underlying `Cache`:
+
+```moonbit
+fn batch_users(ids : ArrayView[Int]) -> Array[String] {
+  let cache : @moonkart.Cache[Int, String] = @moonkart.lru_cache(cap=256)
+  let loader = @concurrent.BatchLoader::new(cache, max_batch=16, fn(ks) {
+    ks.map(fn(id) { "user-" + id.to_string() })
+  })
+  loader.load_many(ids)
+}
+```
 - `@concurrent.ShardedCache` splits the key space over independent caches with their own budgets. It keeps unrelated traffic from evicting your entries; it does not add parallelism by itself.
 - The disk tier is native only, in `moonbitstack/moonkart/disk`; `moonbitstack/moonkart/storage` is the same contract over a store of strings, on the js target with `local_storage()`. `max_bytes` bounds the live records, a read that misses memory is served from the medium and put back, and `stats()` reports promotions, evictions, refusals and denials. The file tier needs `compact()` now and then, or it keeps its dead records.
 - A second tier admits by value by default: a key seen once does not push out a key seen twice. `admission=@policy.TakeAll` keeps everything that fits instead.
