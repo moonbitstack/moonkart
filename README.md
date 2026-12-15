@@ -690,6 +690,10 @@ parameters of the constructor, so one `Cache` type serves a request path, a
 long-running job and a test that moves a `Ref`. Because every deadline is
 absolute and the clock is passed in, an expiry test never sleeps.
 
+## Conformance
+
+`scripts/verify_formal.py` proves ARC adaptation bound/monotonicity and LFU victim selection invariants via Z3 SMT alongside `scripts/gen_lru_vectors.py` differential vectors in the `conformance` CI job.
+
 ## Licence
 
 Apache 2.0.

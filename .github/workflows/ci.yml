@@ -133,7 +133,7 @@ jobs:
       - name: moon test (all backends)
         run: moon test --target all
 
-  formal-and-difftest:
+  conformance:
     permissions:
       contents: read
     runs-on: ubuntu-26.04
