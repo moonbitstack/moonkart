@@ -324,6 +324,17 @@ pub fn[K : Eq + Hash, V] Cache::set(
 }
 
 ///|
+/// Writes `value` under `key` (`cache[key] = value`).
+#alias("_[_]=_")
+pub fn[K : Eq + Hash, V] Cache::set_at(
+  self : Cache[K, V],
+  key : K,
+  value : V,
+) -> Unit {
+  self.set(key, value)
+}
+
+///|
 /// Inserts or replaces `key` and hands back the value it displaced, which is
 /// `None` when the key was not there. This is [`set`] with the old value
 /// returned, for a caller that has to undo or account for what it replaced;
@@ -401,6 +412,7 @@ pub fn[K : Eq + Hash, V] Cache::insert(
 /// Returns the value for `key`, or `None` if absent or expired. A successful
 /// read counts a hit and bumps the entry's recency; an expired or missing read
 /// counts a miss.
+#alias("_[_]")
 pub fn[K : Eq + Hash, V] Cache::get(self : Cache[K, V], key : K) -> V? {
   let st = self.state
   let now = (st.val.clock)()

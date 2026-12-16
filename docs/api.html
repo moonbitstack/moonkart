@@ -113,6 +113,8 @@
 <dd>Removes <code>key</code> explicitly. Returns whether it was present.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::set(Self[K, V], K, V, expire_after? : Int64) -&gt; Unit</code></dt>
 <dd>Inserts or replaces <code>key</code>. A replaced value is reported to the removal listener as <code>Replaced</code>; an insertion calls <code>after_update</code> when the key was already present, otherwise <code>after_create</code>. <code>expire_after</code> fixes this entry&#x27;s deadline at <code>expire_after</code> nanoseconds from now, for this write only: the cache&#x27;s own rule does not apply to it, and a later read will not move the deadline it computed. Write the entry again without it to hand the entry back to the cache&#x27;s rule.</dd>
+<dt><code>fn[K : Eq + Hash, V] Cache::set_at(Self[K, V], K, V) -&gt; Unit</code></dt>
+<dd>Writes <code>value</code> under <code>key</code> (<code>cache<code>key</code> = value</code>).</dd>
 <dt><code>fn[K, V] Cache::size(Self[K, V]) -&gt; Int64</code></dt>
 <dd>Number of entries currently stored.</dd>
 <dt><code>fn[K, V] Cache::stats(Self[K, V]) -&gt; CacheStats</code></dt>
@@ -135,6 +137,8 @@
 <dd>Fraction of reads that missed, in <code>0.0 ..= 1.0</code>.</dd>
 <dt><code>struct Config[K, V]</code></dt>
 <dd>The cross-cutting knobs of a cache, bundled so they can be built once and reused across caches. Capacity lives on the eviction policy, not here. <code>default_config</code> fills in every knob; write the record out when one of them differs, and hand the result to <code>new_with_config</code>.</dd>
+<dt><code>fn[K, V] Config::resolve(config? : Self[K, V], weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self[K, V]], loc~ : SourceLoc) -&gt; Self[K, V]</code></dt>
+<dd>Resolve a base <code>Config</code> against flat overrides using <code>@moonknob</code> precedence.</dd>
 <dt><code>struct Entry[K, V]</code></dt>
 <dd>An entry as seen by a reader: its value, weight and absolute expiry deadline (if any).</dd>
 <dt><code>enum EvictionReason</code></dt>

@@ -190,3 +190,26 @@ jobs:
 
       - name: moon bench
         run: moon bench --target native
+
+      - name: wasm release size gate
+        run: |
+          moon build --target wasm --release
+          moon build --target wasm-gc --release
+          for f in _build/wasm/release/build/examples/*/*.wasm _build/wasm-gc/release/build/examples/*/*.wasm; do
+            [ -f "$f" ] || continue
+            size=$(wc -c < "$f")
+            echo "$f: $size bytes"
+            if [ "$size" -gt 131072 ]; then
+              echo "WASM size gate exceeded 131072 bytes: $f ($size)"
+              exit 1
+            fi
+          done
+          for f in _build/wasm/release/build/cmd/*/*.wasm _build/wasm-gc/release/build/cmd/*/*.wasm; do
+            [ -f "$f" ] || continue
+            size=$(wc -c < "$f")
+            echo "$f: $size bytes"
+            if [ "$size" -gt 5242880 ]; then
+              echo "WASM size gate exceeded 5242880 bytes: $f ($size)"
+              exit 1
+            fi
+          done

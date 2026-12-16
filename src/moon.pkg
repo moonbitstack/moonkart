@@ -1,6 +1,7 @@
 // The cache: capacity, expiry, loading, invalidation, events and statistics.
 import {
   "moonbitstack/moonkart/policy",
+  "moonbitstack/moonknob",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/ref",
 }
