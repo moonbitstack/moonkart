@@ -154,7 +154,9 @@ jobs:
           moon update
 
       - name: formal proof (moon prove)
-        run: moon prove src/laws
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
+          moon prove src/laws
 
       - name: Z3 policy invariants
         run: |
