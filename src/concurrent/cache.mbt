@@ -12,13 +12,13 @@
 /// cooperative scheduler they never interleave. The first task to miss records a
 /// per-key `Lazy`, releases the scheduler by awaiting it, and the loader runs
 /// outside any shared critical section.
-pub struct AsyncCache[K, V] {
-  priv inner : @moonkart.Cache[K, V]
-  priv in_flight : Ref[@hashmap.HashMap[K, @async.Lazy[Result[V, Error]]]]
-  priv in_flight_opt : Ref[@hashmap.HashMap[K, @async.Lazy[Result[V?, Error]]]]
-  priv refresh : Refresh[K]?
-  priv spawn : Spawn?
-  priv reloading : Ref[@hashmap.HashMap[K, @async.Lazy[Unit]]]
+struct AsyncCache[K, V] {
+  inner : @moonkart.Cache[K, V]
+  in_flight : Ref[@hashmap.HashMap[K, @async.Lazy[Result[V, Error]]]]
+  in_flight_opt : Ref[@hashmap.HashMap[K, @async.Lazy[Result[V?, Error]]]]
+  refresh : Refresh[K]?
+  spawn : Spawn?
+  reloading : Ref[@hashmap.HashMap[K, @async.Lazy[Unit]]]
 }
 
 ///|

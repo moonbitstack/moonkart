@@ -4,13 +4,13 @@
 ///|
 /// Least-frequently-used (LFU) eviction policy using O(1) frequency buckets
 /// with least-recent-access tie-breaking inside each bucket.
-pub struct Lfu {
-  priv max_weight : Int64
-  priv weight : Ref[Int64]
-  priv min_freq : Ref[Int32]
-  priv id_freq : @hashmap.HashMap[Int64, Int32]
-  priv id_weight : @hashmap.HashMap[Int64, Int64]
-  priv buckets : @hashmap.HashMap[Int32, IntrusiveList]
+struct Lfu {
+  max_weight : Int64
+  weight : Ref[Int64]
+  min_freq : Ref[Int32]
+  id_freq : @hashmap.HashMap[Int64, Int32]
+  id_weight : @hashmap.HashMap[Int64, Int64]
+  buckets : @hashmap.HashMap[Int32, IntrusiveList]
 }
 
 ///|

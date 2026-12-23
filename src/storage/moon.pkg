@@ -14,5 +14,5 @@ import {
 } for "test"
 
 options(
-  targets: { "local_js.mbt": [ "js" ] },
+  targets: { "js.mbt": [ "js" ] },
 )

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonkart/policy"
 
 // Values
@@ -24,9 +24,7 @@ pub(all) enum Admission {
   TakeAll
 }
 
-pub struct Arc {
-  // private fields
-}
+type Arc
 pub fn Arc::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Arc::forget(Self, Int64) -> Unit
 pub fn Arc::hit(Self, Int64, Int32) -> Unit
@@ -35,13 +33,7 @@ pub fn Arc::size(Self) -> Int32
 pub fn Arc::target(Self) -> Int64
 pub impl Policy for Arc
 
-pub struct IntrusiveList {
-  // private fields
-}
-
-pub struct Lfu {
-  // private fields
-}
+type Lfu
 pub fn Lfu::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Lfu::forget(Self, Int64) -> Unit
 pub fn Lfu::frequency(Self, Int64) -> Int32?
@@ -49,39 +41,27 @@ pub fn Lfu::hit(Self, Int64, Int32) -> Unit
 pub fn Lfu::size(Self) -> Int32
 pub impl Policy for Lfu
 
-pub struct Link {
-  // private fields
-}
-
-pub struct Lru {
-  // private fields
-}
+type Lru
 pub fn Lru::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Lru::forget(Self, Int64) -> Unit
 pub fn Lru::hit(Self, Int64, Int32) -> Unit
 pub fn Lru::size(Self) -> Int32
 pub impl Policy for Lru
 
-pub struct S3Fifo {
-  // private fields
-}
+type S3Fifo
 pub fn S3Fifo::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn S3Fifo::forget(Self, Int64) -> Unit
 pub fn S3Fifo::hit(Self, Int64, Int32) -> Unit
 pub fn S3Fifo::size(Self) -> Int32
 pub impl Policy for S3Fifo
 
-pub struct Sketch {
-  // private fields
-}
+type Sketch
 pub fn Sketch::age(Self) -> Unit
 pub fn Sketch::estimate(Self, Int32) -> Int32
 pub fn Sketch::new(Int32) -> Self
 pub fn Sketch::record(Self, Int32) -> Unit
 
-pub struct Tinylfu {
-  // private fields
-}
+type Tinylfu
 pub fn Tinylfu::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Tinylfu::forget(Self, Int64) -> Unit
 pub fn Tinylfu::hit(Self, Int64, Int32) -> Unit

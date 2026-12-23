@@ -8,9 +8,9 @@
 /// Cache hits return `(value, true)` without invoking `loader`; cache misses
 /// coalesce concurrent calls for the same key via `FlightGroup::do_sync`,
 /// populate the cache, and return `(value, shared)`.
-pub struct FlightCache[K, V] {
-  priv inner : @moonkart.Cache[K, V]
-  priv flight : @synclock.FlightGroup[K, V]
+struct FlightCache[K, V] {
+  inner : @moonkart.Cache[K, V]
+  flight : @synclock.FlightGroup[K, V]
 }
 
 ///|
@@ -88,14 +88,14 @@ pub fn[K : Eq + Hash, V] FlightCache::invalidate_all(
 ///|
 /// Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded
 /// cache memoization, built on `@moonkart.Cache` and `@moonsync/lock.BatchGather`.
-pub struct BatchLoader[K, V] {
-  priv inner : @moonkart.Cache[K, V]
-  priv gather : @synclock.BatchGather[K, V]
-  priv max_batch : Int32
-  priv batch_fn : (ArrayView[K]) -> Array[V]
-  priv mut batches_dispatched : Int64
-  priv mut keys_loaded : Int64
-  priv mut keys_deduped : Int64
+struct BatchLoader[K, V] {
+  inner : @moonkart.Cache[K, V]
+  gather : @synclock.BatchGather[K, V]
+  max_batch : Int32
+  batch_fn : (ArrayView[K]) -> Array[V]
+  mut batches_dispatched : Int64
+  mut keys_loaded : Int64
+  mut keys_deduped : Int64
 }
 
 ///|

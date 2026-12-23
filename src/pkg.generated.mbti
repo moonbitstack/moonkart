@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonkart"
 
 import {
@@ -34,9 +34,7 @@ pub fn[K, V] ttl(Int64) -> Expiry[K, V]
 // Errors
 
 // Types and methods
-pub struct Cache[K, V] {
-  // private fields
-}
+type Cache[K, V]
 pub fn[K : Eq + Hash, V] Cache::contains(Self[K, V], K) -> Bool
 pub fn[K : Eq + Hash, V] Cache::entry(Self[K, V], K) -> Entry[K, V]
 pub fn[K : Eq + Hash, V] Cache::entry_or_null(Self[K, V], K) -> Entry[K, V]?

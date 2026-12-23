@@ -52,10 +52,10 @@ pub(all) enum Admission {
 
 ///|
 /// A node of the intrusive doubly linked list used by the LRU-family policies.
-pub struct Link {
-  priv prev : Int64
-  priv next : Int64
-  priv weight : Int64
+priv struct Link {
+  prev : Int64
+  next : Int64
+  weight : Int64
 }
 
 ///|
@@ -63,11 +63,11 @@ pub struct Link {
 /// (which start at 1) never collide with it. Every mutable piece lives in a
 /// `Ref` so that copying the list (for example passing it to a method that
 /// takes `self` by value) still mutates the one shared list.
-pub struct IntrusiveList {
-  priv head : Ref[Int64]
-  priv tail : Ref[Int64]
-  priv links : @hashmap.HashMap[Int64, Link]
-  priv weight_sum : Ref[Int64]
+priv struct IntrusiveList {
+  head : Ref[Int64]
+  tail : Ref[Int64]
+  links : @hashmap.HashMap[Int64, Link]
+  weight_sum : Ref[Int64]
 }
 
 ///|
@@ -226,10 +226,10 @@ fn IntrusiveList::move_to_back(self : IntrusiveList, id : Int64) -> Unit {
 ///|
 /// Least-recently-used policy: the entry not touched for the longest time
 /// leaves first.
-pub struct Lru {
-  priv max_weight : Int64
-  priv weight : Ref[Int64]
-  priv order : IntrusiveList
+struct Lru {
+  max_weight : Int64
+  weight : Ref[Int64]
+  order : IntrusiveList
 }
 
 ///|
@@ -295,12 +295,12 @@ pub extend Lru with Policy::{admit, hit, forget, size}
 /// entry never read since it entered is evicted. Scan floods and one-hit
 /// wonders are evicted on first sight, while repeated keys survive several
 /// rounds, at the cost of one boolean per entry.
-pub struct S3Fifo {
-  priv max_weight : Int64
-  priv weight : Ref[Int64]
-  priv q_order : IntrusiveList
-  priv q_weight : @hashmap.HashMap[Int64, Int64]
-  priv q_visited : @hashmap.HashMap[Int64, Bool]
+struct S3Fifo {
+  max_weight : Int64
+  weight : Ref[Int64]
+  q_order : IntrusiveList
+  q_weight : @hashmap.HashMap[Int64, Int64]
+  q_visited : @hashmap.HashMap[Int64, Bool]
 }
 
 ///|
@@ -399,11 +399,11 @@ pub extend S3Fifo with Policy::{admit, hit, forget, size}
 /// up to a power of two), counters saturating at 15, and a reset that halves
 /// every counter every `10 × capacity` records. The reset is what keeps the
 /// estimate about recent traffic rather than the whole history.
-pub struct Sketch {
-  priv rows : Array[Array[Int32]]
-  priv mask : Int32
-  priv count : Ref[Int32]
-  priv sample_size : Int32
+struct Sketch {
+  rows : Array[Array[Int32]]
+  mask : Int32
+  count : Ref[Int32]
+  sample_size : Int32
 }
 
 ///|
@@ -476,15 +476,15 @@ pub fn Sketch::age(self : Sketch) -> Unit {
 /// and protected) that is guarded by a frequency sketch keyed by the entry's
 /// key hash, so often-read keys survive even after they age out of recency.
 /// This is the cache's default strategy.
-pub struct Tinylfu {
-  priv max_weight : Int64
-  priv window_max : Int64
-  priv protected_max : Int64
-  priv window : IntrusiveList
-  priv probation : IntrusiveList
-  priv protected_list : IntrusiveList
-  priv sketch : Sketch
-  priv id_hash : @hashmap.HashMap[Int64, Int32]
+struct Tinylfu {
+  max_weight : Int64
+  window_max : Int64
+  protected_max : Int64
+  window : IntrusiveList
+  probation : IntrusiveList
+  protected_list : IntrusiveList
+  sketch : Sketch
+  id_hash : @hashmap.HashMap[Int64, Int32]
 }
 
 ///|

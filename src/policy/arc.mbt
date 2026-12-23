@@ -5,14 +5,14 @@
 /// Adaptive Replacement Cache (ARC) policy: dynamically balances recency (`T1`)
 /// and frequency (`T2`) using ghost eviction history lists (`B1`, `B2`),
 /// adapting target window size `p` without fixed tuning knobs.
-pub struct Arc {
-  priv capacity : Int64
-  priv target_t1 : Ref[Int64]
-  priv t1 : IntrusiveList
-  priv t2 : IntrusiveList
-  priv b1 : IntrusiveList
-  priv b2 : IntrusiveList
-  priv id_hash : @hashmap.HashMap[Int64, Int32]
+struct Arc {
+  capacity : Int64
+  target_t1 : Ref[Int64]
+  t1 : IntrusiveList
+  t2 : IntrusiveList
+  b1 : IntrusiveList
+  b2 : IntrusiveList
+  id_hash : @hashmap.HashMap[Int64, Int32]
 }
 
 ///|

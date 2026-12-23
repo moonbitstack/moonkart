@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonkart/tier"
 
 import {
@@ -35,9 +35,7 @@ pub(all) struct Stats {
   mut bytes : Int64
 }
 
-pub struct Tier[K] {
-  // private fields
-}
+type Tier[K]
 pub fn[K : Eq + Hash] Tier::admit(Self[K], K, Int64, Int32) -> Array[K]
 pub fn[K : Eq + Hash] Tier::adopt(Self[K], K, Int64, Int32) -> Array[K]
 pub fn[K] Tier::budget(Self[K]) -> Int64

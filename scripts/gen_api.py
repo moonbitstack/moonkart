@@ -119,7 +119,7 @@ def split_signature(line: str):
     return kind, (name.group(1) if name else body[:40]), shown.rstrip("{").strip()
 
 
-DECLARATION = re.compile(r"^pub(?:\s*\([a-z]+\))?\s+")
+DECLARATION = re.compile(r"^(?:pub(?:\s*\([a-z]+\))?\s+|(?=(?:type|struct)\s+[A-Z]))")
 
 TRAIT_HEAD = re.compile(r"^pub(?:\s*\(open\))?\s+trait\s+([A-Za-z_][A-Za-z0-9_]*)")
 

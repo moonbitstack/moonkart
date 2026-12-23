@@ -13,7 +13,7 @@ import {
 
 options(
   targets: {
-    "disk_native.mbt": [ "native" ],
+    "native.mbt": [ "native" ],
     "disk_native_wbtest.mbt": [ "native" ],
     "tier_native_wbtest.mbt": [ "native" ],
   },

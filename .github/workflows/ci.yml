@@ -153,6 +153,9 @@ jobs:
           moon version --all
           moon update
 
+      - name: formal proof (moon prove)
+        run: moon prove src/laws
+
       - name: Z3 policy invariants
         run: |
           python3 -m venv .venv-z3

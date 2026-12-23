@@ -37,8 +37,8 @@ priv struct Slot[V] {
 ///
 /// The default strategy, chosen by [`tinylfu_cache`], is W-TinyLFU; [`lru_cache`],
 /// [`s3fifo_cache`], [`arc_cache`], and [`lfu_cache`] provide the other shipped strategies.
-pub struct Cache[K, V] {
-  priv state : Ref[State[K, V]]
+struct Cache[K, V] {
+  state : Ref[State[K, V]]
 }
 
 ///|

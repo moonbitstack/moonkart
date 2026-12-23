@@ -59,16 +59,16 @@ pub fn hash_of_bytes(view : BytesView) -> Int32 {
 ///
 /// Copies of the value share one set of bookkeeping, so a handle can be passed
 /// by value.
-pub struct Tier[K] {
-  priv index : @hashmap.HashMap[K, Record]
-  priv order : Lru[K]
-  priv hasher : (K) -> Int32
-  priv sketch : @ref.Ref[@policy.Sketch]
-  priv sketch_keys : @ref.Ref[Int32]
-  priv admission : @policy.Admission
-  priv max_bytes : Int64
-  priv bytes : @ref.Ref[Int64]
-  priv stats : @ref.Ref[Stats]
+struct Tier[K] {
+  index : @hashmap.HashMap[K, Record]
+  order : Lru[K]
+  hasher : (K) -> Int32
+  sketch : @ref.Ref[@policy.Sketch]
+  sketch_keys : @ref.Ref[Int32]
+  admission : @policy.Admission
+  max_bytes : Int64
+  bytes : @ref.Ref[Int64]
+  stats : @ref.Ref[Stats]
 }
 
 ///|

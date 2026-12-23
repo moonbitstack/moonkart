@@ -19,8 +19,8 @@ pub let default_shards : Int32 = 8
 /// schedules tasks cooperatively, so sharding is not by itself a speed-up: it is
 /// the unit a caller can hand to its own threads, and the unit that keeps
 /// unrelated workloads from pushing each other out.
-pub struct ShardedCache[K, V] {
-  priv shards : Array[AsyncCache[K, V]]
+struct ShardedCache[K, V] {
+  shards : Array[AsyncCache[K, V]]
 }
 
 ///|
