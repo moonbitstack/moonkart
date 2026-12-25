@@ -1,6 +1,6 @@
 name = "moonbitstack/moonkart"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -49,8 +49,8 @@ import {
   "moonbitlang/async@0.22.11",
   "moonbitstack/moonbase@0.7.0",
   "moonbitstack/moonknob@0.4.0",
-  "moonbitstack/moonstl@0.7.0",
-  "moonbitstack/moonsync@0.3.0",
+  "moonbitstack/moonstl@0.7.1",
+  "moonbitstack/moonsync@0.3.1",
   "moonbitstack/moonvar@0.4.0",
 }
 
