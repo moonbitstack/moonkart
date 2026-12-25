@@ -16,6 +16,7 @@ import {
 
 options(
   targets: {
+    "batch_async_test.mbt": [ "native", "wasm", "js" ],
     "cache_test.mbt": [ "native", "wasm", "js" ],
     "reload_test.mbt": [ "native", "wasm", "js" ],
     "sharded_test.mbt": [ "native", "wasm", "js" ],

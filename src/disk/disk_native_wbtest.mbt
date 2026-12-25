@@ -48,6 +48,26 @@ async test "a disk cache recovers its entries after reopening" {
 }
 
 ///|
+async test "DiskCache::open_json roundtrips JSON keys and values across restart" {
+  let dir = @fs.tmpdir(prefix="moonkart-disk-json-")
+  let path = dir + "/cache.json.bin"
+  let disk : DiskCache[String, Int32] = DiskCache::open_json(
+    @moonkart.lru_cache(cap=8L),
+    path,
+  )
+  disk.set("alpha", 42)
+  disk.set("beta", 99)
+  assert_eq(disk.get("alpha"), Some(42))
+  let reopened : DiskCache[String, Int32] = DiskCache::open_json(
+    @moonkart.lru_cache(cap=8L),
+    path,
+  )
+  assert_eq(reopened.get("alpha"), Some(42))
+  assert_eq(reopened.get("beta"), Some(99))
+  discard(dir, path)
+}
+
+///|
 async test "a truncated tail is ignored on replay" {
   let dir = @fs.tmpdir(prefix="moonkart-disk-tail-")
   let path = dir + "/cache.bin"

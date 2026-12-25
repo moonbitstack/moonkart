@@ -166,6 +166,24 @@
 <dd>A refresh window of <code>ns</code> nanoseconds after the write, with nothing listening for failures.</dd>
 </dl>
 <h3 class="api__h">Types and methods</h3><dl class="api">
+<dt><code>type AsyncBatchLoader[K, V]</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::batches_dispatched(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::inner(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::keys_deduped(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::keys_loaded(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>async fn[K : Eq + Hash, V] AsyncBatchLoader::load(Self[K, V], K) -&gt; V</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>async fn[K : Eq + Hash, V] AsyncBatchLoader::load_many(Self[K, V], ArrayView[K]) -&gt; Array[V]</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::new(@moonkart.Cache[K, V], max_batch? : Int32, async (ArrayView[K]) -&gt; Array[V]) -&gt; Self[K, V]</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
+<dt><code>fn[K, V] AsyncBatchLoader::stats(Self[K, V]) -&gt; @moonkart.CacheStats</code></dt>
+<dd>Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader with bounded cache memoization and serialized batch dispatch via <code>@async.Mutex</code>.</dd>
 <dt><code>type AsyncCache[K, V]</code></dt>
 <dd>An asynchronous handle around a cache. Loads are coalesced per key: while one task is computing a value for a key, other tasks asking for the same key wait for that computation instead of starting their own; tasks asking for other keys never wait on it. No lock is held while the loader runs. The only shared mutable state is the in-flight table, whose reads and writes are synchronous, so under the cooperative scheduler they never interleave. The first task to miss records a per-key <code>Lazy</code>, releases the scheduler by awaiting it, and the loader runs outside any shared critical section.</dd>
 <dt><code>fn[K : Eq + Hash, V] AsyncCache::contains(Self[K, V], K) -&gt; Bool</code></dt>
@@ -412,6 +430,8 @@
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::get(Self[K, V], K) -&gt; V?</code></dt>
 <dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::open(@moonkart.Cache[K, V], StringView, (K) -&gt; Bytes, (Bytes) -&gt; K?, (V) -&gt; Bytes, (Bytes) -&gt; V?, max_bytes? : Int64, admission? : @policy.Admission) -&gt; Self[K, V]</code></dt>
+<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dt><code>async fn[K : Eq + Hash + @json.ToJson + @json.FromJson, V : @json.ToJson + @json.FromJson] DiskCache::open_json(@moonkart.Cache[K, V], StringView, max_bytes? : Int64, admission? : @policy.Admission) -&gt; Self[K, V]</code></dt>
 <dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
 <dt><code>fn[K, V] DiskCache::path(Self[K, V]) -&gt; String</code></dt>
 <dd>The path this cache persists to.</dd>

@@ -229,3 +229,143 @@ pub fn[K : Eq + Hash, V] BatchLoader::load_many(
   }
   out
 }
+
+///|
+/// Asynchronous Haskell *Haxl* / DataLoader-style coalescing micro-batch loader
+/// with bounded cache memoization and serialized batch dispatch via
+/// `@async.Mutex`.
+struct AsyncBatchLoader[K, V] {
+  inner : @moonkart.Cache[K, V]
+  max_batch : Int32
+  batch_fn : async (ArrayView[K]) -> Array[V]
+  lock : @async.Mutex
+  mut batches_dispatched : Int64
+  mut keys_loaded : Int64
+  mut keys_deduped : Int64
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::new(
+  inner : @moonkart.Cache[K, V],
+  max_batch~ : Int32 = 64,
+  batch_fn : async (ArrayView[K]) -> Array[V],
+) -> AsyncBatchLoader[K, V] {
+  let cap = if max_batch < 1 { 1 } else { max_batch }
+  {
+    inner,
+    max_batch: cap,
+    batch_fn,
+    lock: @async.Mutex(),
+    batches_dispatched: 0L,
+    keys_loaded: 0L,
+    keys_deduped: 0L,
+  }
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::inner(
+  self : AsyncBatchLoader[K, V],
+) -> @moonkart.Cache[K, V] {
+  self.inner
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::stats(
+  self : AsyncBatchLoader[K, V],
+) -> @moonkart.CacheStats {
+  self.inner.stats()
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::batches_dispatched(
+  self : AsyncBatchLoader[K, V],
+) -> Int64 {
+  self.batches_dispatched
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::keys_loaded(
+  self : AsyncBatchLoader[K, V],
+) -> Int64 {
+  self.keys_loaded
+}
+
+///|
+pub fn[K, V] AsyncBatchLoader::keys_deduped(
+  self : AsyncBatchLoader[K, V],
+) -> Int64 {
+  self.keys_deduped
+}
+
+///|
+/// Load a single key asynchronously, returning a cached entry when present or
+/// dispatching a one-key batch otherwise.
+pub async fn[K : Eq + Hash, V] AsyncBatchLoader::load(
+  self : AsyncBatchLoader[K, V],
+  key : K,
+) -> V {
+  let res = self.load_many([key][:])
+  res[0]
+}
+
+///|
+/// Load `keys` asynchronously: serves cached hits immediately, deduplicates
+/// repeated missing keys, chunks unique misses by `max_batch`, populates the
+/// cache, and returns values aligned 1-to-1 with `keys`.
+pub async fn[K : Eq + Hash, V] AsyncBatchLoader::load_many(
+  self : AsyncBatchLoader[K, V],
+  keys : ArrayView[K],
+) -> Array[V] {
+  self.lock.acquire()
+  defer self.lock.release()
+  let cached : Array[V?] = Array(capacity=keys.length())
+  let miss_keys : Array[K] = []
+  let miss_idx : Map[K, Int32] = Map([])
+  for k in keys {
+    match self.inner.get(k) {
+      Some(v) => cached.push(Some(v))
+      None => {
+        cached.push(None)
+        if miss_idx.contains(k) {
+          self.keys_deduped += 1L
+        } else {
+          let idx = miss_keys.length()
+          miss_idx[k] = idx
+          miss_keys.push(k)
+        }
+      }
+    }
+  }
+  let loaded_vals : Array[V] = Array(capacity=miss_keys.length())
+  if !miss_keys.is_empty() {
+    let mut offset = 0
+    while offset < miss_keys.length() {
+      let end = if offset + self.max_batch < miss_keys.length() {
+        offset + self.max_batch
+      } else {
+        miss_keys.length()
+      }
+      let chunk_vals = (self.batch_fn)(miss_keys[offset:end])
+      self.batches_dispatched += 1L
+      self.keys_loaded += chunk_vals.length().to_int64()
+      for i = 0; i < chunk_vals.length(); i = i + 1 {
+        let k = miss_keys[offset + i]
+        let v = chunk_vals[i]
+        self.inner.set(k, v)
+        loaded_vals.push(v)
+      }
+      offset = end
+    }
+  }
+  let out : Array[V] = Array(capacity=keys.length())
+  for i = 0; i < keys.length(); i = i + 1 {
+    match cached[i] {
+      Some(v) => out.push(v)
+      None => {
+        let idx = miss_idx[keys[i]]
+        out.push(loaded_vals[idx])
+      }
+    }
+  }
+  out
+}

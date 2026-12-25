@@ -13,6 +13,16 @@ pub fn[K] refresh_every(Int64) -> Refresh[K]
 // Errors
 
 // Types and methods
+type AsyncBatchLoader[K, V]
+pub fn[K, V] AsyncBatchLoader::batches_dispatched(Self[K, V]) -> Int64
+pub fn[K, V] AsyncBatchLoader::inner(Self[K, V]) -> @moonkart.Cache[K, V]
+pub fn[K, V] AsyncBatchLoader::keys_deduped(Self[K, V]) -> Int64
+pub fn[K, V] AsyncBatchLoader::keys_loaded(Self[K, V]) -> Int64
+pub async fn[K : Eq + Hash, V] AsyncBatchLoader::load(Self[K, V], K) -> V
+pub async fn[K : Eq + Hash, V] AsyncBatchLoader::load_many(Self[K, V], ArrayView[K]) -> Array[V]
+pub fn[K, V] AsyncBatchLoader::new(@moonkart.Cache[K, V], max_batch? : Int32, async (ArrayView[K]) -> Array[V]) -> Self[K, V]
+pub fn[K, V] AsyncBatchLoader::stats(Self[K, V]) -> @moonkart.CacheStats
+
 type AsyncCache[K, V]
 pub fn[K : Eq + Hash, V] AsyncCache::contains(Self[K, V], K) -> Bool
 pub fn[K : Eq + Hash, V] AsyncCache::get(Self[K, V], K) -> V?

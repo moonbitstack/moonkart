@@ -94,6 +94,50 @@ pub async fn[K : Eq + Hash, V] DiskCache::open(
 }
 
 ///|
+/// Open a disk-backed cache for `ToJson` + `@json.FromJson` keys and values
+/// using UTF-8 JSON codecs over the `@tier` framing log.
+pub async fn[
+  K : Eq + Hash + ToJson + @json.FromJson,
+  V : ToJson + @json.FromJson,
+] DiskCache::open_json(
+  cache : @moonkart.Cache[K, V],
+  path : StringView,
+  max_bytes? : Int64,
+  admission~ : @policy.Admission = ByValue,
+) -> DiskCache[K, V] {
+  let encode_key = fn(k : K) -> Bytes {
+    @utf8.encode(@json.ToJson::to_json(k).stringify())
+  }
+  let decode_key = fn(b : Bytes) -> K? {
+    let text = @utf8.decode(b[:]) catch { _ => return None }
+    let j = @json.parse(text) catch { _ => return None }
+    Some(@json.from_json(j)) catch {
+      _ => None
+    }
+  }
+  let encode_value = fn(v : V) -> Bytes {
+    @utf8.encode(@json.ToJson::to_json(v).stringify())
+  }
+  let decode_value = fn(b : Bytes) -> V? {
+    let text = @utf8.decode(b[:]) catch { _ => return None }
+    let j = @json.parse(text) catch { _ => return None }
+    Some(@json.from_json(j)) catch {
+      _ => None
+    }
+  }
+  DiskCache::open(
+    cache,
+    path,
+    encode_key,
+    decode_key,
+    encode_value,
+    decode_value,
+    max_bytes?,
+    admission~,
+  )
+}
+
+///|
 /// The path this cache persists to.
 pub fn[K, V] DiskCache::path(self : DiskCache[K, V]) -> String {
   self.path
@@ -268,11 +312,7 @@ fn empty_view() -> BytesView {
 
 ///|
 fn read_i32_le(view : BytesView, off : Int32) -> Int32 {
-  let b0 = view.at(off).to_int()
-  let b1 = view.at(off + 1).to_int()
-  let b2 = view.at(off + 2).to_int()
-  let b3 = view.at(off + 3).to_int()
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
+  @fixed.read_i32(view, at=off, order=@fixed.Little).unwrap_or(0)
 }
 
 ///|
