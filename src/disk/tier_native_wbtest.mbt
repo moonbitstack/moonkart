@@ -40,7 +40,7 @@ async test "the file keeps its own byte budget" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=40L, // two 17-byte records
+    max_bytes=48L, // two 21-byte framed records
   )
   disk.set(1, 10)
   disk.set(2, 20)
@@ -49,7 +49,7 @@ async test "the file keeps its own byte budget" {
   disk.set(3, 30)
   assert_eq(disk.stats().entries, 2L)
   assert_eq(disk.stats().evictions, 1L)
-  assert_true(disk.stats().bytes <= 40L)
+  assert_true(disk.stats().bytes <= 48L)
   // The oldest record left the file, so only memory can still answer for it.
   assert_eq(disk.contains(1), true)
   assert_eq(disk.get(1), Some(10))
@@ -68,7 +68,7 @@ async test "a read from the file makes that record the freshest" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=40L,
+    max_bytes=48L,
   )
   disk.set(1, 10)
   disk.set(2, 20)
@@ -116,7 +116,7 @@ async test "a reopened file comes back with the records the budget left" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=40L,
+    max_bytes=48L,
   )
   disk.set(1, 10)
   disk.set(2, 20)
@@ -130,7 +130,7 @@ async test "a reopened file comes back with the records the budget left" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=40L,
+    max_bytes=48L,
   )
   assert_eq(reopened.stats().entries, 2L)
   assert_eq(reopened.get(1), None)
@@ -151,7 +151,7 @@ async test "compact drops what the budget already evicted" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=40L,
+    max_bytes=48L,
   )
   disk.set(1, 10)
   disk.set(2, 20)
@@ -159,8 +159,8 @@ async test "compact drops what the budget already evicted" {
   let before = @fs.file_size(path)
   disk.compact()
   let after = @fs.file_size(path)
-  // Two live records of 17 bytes each; the append log held more than that.
-  assert_eq(after, 34L)
+  // Two live CRC-32C framed records of 21 bytes each.
+  assert_eq(after, 42L)
   assert_true(before > after)
   assert_eq(disk.stats().entries, 2L)
   assert_eq(disk.get(2), Some(20))
@@ -180,7 +180,7 @@ async test "a key seen twice keeps its place against a key seen once" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=34L, // two 17-byte records
+    max_bytes=42L, // two 21-byte framed records
   )
   disk.set(1, 10)
   disk.set(1, 11) // the same key again: seen twice
@@ -201,7 +201,7 @@ async test "a key seen twice keeps its place against a key seen once" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=34L,
+    max_bytes=42L,
   )
   assert_eq(reopened.get(3), None)
   assert_eq(reopened.get(1), Some(11))
@@ -221,7 +221,7 @@ async test "taking everything writes what value admission turns away" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=34L,
+    max_bytes=42L,
     admission=@policy.TakeAll,
   )
   disk.set(1, 10)
@@ -238,9 +238,43 @@ async test "taking everything writes what value admission turns away" {
     decode_i32,
     encode_i32,
     decode_i32,
-    max_bytes=34L,
+    max_bytes=42L,
   )
   assert_eq(reopened.get(1), None)
   assert_eq(reopened.get(3), Some(30))
+  discard(dir, path)
+}
+
+///|
+async test "a bit flip stops replay cleanly at the last valid CRC-32C frame" {
+  let dir = @fs.tmpdir(prefix="moonkart-disk-crc-")
+  let path = dir + "/cache.bin"
+  let disk = DiskCache::open(
+    @moonkart.lru_cache(cap=8L),
+    path,
+    encode_i32,
+    decode_i32,
+    encode_i32,
+    decode_i32,
+  )
+  disk.set(1, 10)
+  disk.set(2, 20)
+  disk.compact()
+  let raw = @fs.read_file(path).binary().to_array()
+  // Flip one bit inside the second frame's payload (after byte 21).
+  raw[raw.length() - 1] = (raw[raw.length() - 1].to_int() ^ 0x01).to_byte()
+  @fs.write_file(path, Bytes::from_array(raw).exact_view())
+  let reopened = DiskCache::open(
+    @moonkart.lru_cache(cap=8L),
+    path,
+    encode_i32,
+    decode_i32,
+    encode_i32,
+    decode_i32,
+  )
+  assert_eq(reopened.get(1), Some(10))
+  assert_eq(reopened.get(2), None)
+  @moonsync.AsyncClosable::close_async(reopened)
+  assert_eq(reopened.is_closed(), true)
   discard(dir, path)
 }

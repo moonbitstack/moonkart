@@ -2,9 +2,19 @@
 package "moonbitstack/moonkart/laws"
 
 // Values
+pub fn law_arc_target_bounded(Int32, Int32, Int32, Bool) -> Bool
+
 pub fn law_cache_weight_bounded(Int32, Int32, Int32) -> Bool
 
 pub fn law_evict_nonneg(Int32) -> Bool
+
+pub fn law_s3fifo_freq_saturated(Int32) -> Bool
+
+pub fn law_s3fifo_queue_bounded(Int32, Int32, Int32) -> Bool
+
+pub fn law_tier_budget_nonneg(Int32, Int32, Int32) -> Bool
+
+pub fn law_tinylfu_three_segment_bounded(Int32, Int32, Int32, Int32, Int32) -> Bool
 
 // Errors
 

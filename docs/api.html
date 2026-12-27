@@ -56,25 +56,25 @@
 <p>The cache itself: constructors, reads and writes, expiry, invalidation, and the counters.</p>
 <h3 class="api__h">Functions and values</h3><dl class="api">
 <dt><code>fn[K : Eq + Hash, V] arc_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
-<dd>A cache using Adaptive Replacement Cache (ARC): balances recency (<code>T1</code>) and frequency (<code>T2</code>) automatically via ghost lists (<code>B1</code>, <code>B2</code>) without fixed ratio tuning.</dd>
+<dd>A cache using Adaptive Replacement Cache (ARC).</dd>
 <dt><code>fn[K, V] default_config() -&gt; Config[K, V]</code></dt>
 <dd>A config with every knob at its default: no weigher (each entry weighs one), the deterministic zero clock, no expiry, no listener.</dd>
 <dt><code>fn[K, V] infallible_loader((K) -&gt; V) -&gt; (K) -&gt; V raise</code></dt>
-<dd>Adapts an infallible loader to the raising loader type <code>get_with</code> and <code>try_get_with</code> accept. Use it when producing a value cannot fail, so the call site needs no error handling while still sharing one read path.</dd>
+<dd>Adapts an infallible loader to the raising loader type <code>get_with</code> and <code>try_get_with</code> accept.</dd>
 <dt><code>fn[K : Eq + Hash, V] lfu_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
-<dd>A cache that evicts the least frequently used entries, breaking frequency ties by least-recent access in O(1) time.</dd>
+<dd>A cache that evicts the least frequently used entries, breaking ties by LRU.</dd>
 <dt><code>fn[K : Eq + Hash, V] lru_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
 <dd>A cache that evicts least-recently-used entries.</dd>
 <dt><code>fn[K : Eq + Hash, V] memoize((K) -&gt; V, cap? : Int64) -&gt; (K) -&gt; V</code></dt>
-<dd>Memoizes a pure function <code>f</code> behind a bounded W-TinyLFU cache of capacity <code>cap</code>.</dd>
+<dd>Memoizes a pure function <code>f</code> behind a bounded W-TinyLFU cache.</dd>
 <dt><code>fn[K : Eq + Hash, V] new(&amp;@policy.Policy, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
-<dd>Builds a cache from a policy and the individual knobs. Capacity belongs to the policy: pass <code>cap</code> or <code>max_weight</code> to the policy preset, not here.</dd>
+<dd>Builds a cache from a policy and individual knobs. Capacity belongs to the policy: pass <code>cap</code> or <code>max_weight</code> to the policy preset, not here.</dd>
 <dt><code>fn[K : Eq + Hash, V] new_with_config(&amp;@policy.Policy, Config[K, V]) -&gt; Cache[K, V]</code></dt>
 <dd>Builds a cache from a policy and a <code>Config</code> bundle.</dd>
 <dt><code>fn[K : Eq + Hash, V] s3fifo_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
-<dd>A cache using the S3-FIFO-inspired second-chance FIFO: entries that were read since they entered get another round before eviction, which resists scan and one-hit-wonder patterns.</dd>
-<dt><code>fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
-<dd>A cache using W-TinyLFU (the default): a small admission window feeds a frequency-guarded segmented LRU, so frequently used entries survive even after they age out of recency.</dd>
+<dd>A cache using the SOSP 2023 three-queue S3-FIFO policy.</dd>
+<dt><code>fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, adaptive? : Bool, weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -&gt; Unit) -&gt; Cache[K, V]</code></dt>
+<dd>A cache using W-TinyLFU (the default).</dd>
 <dt><code>fn[K, V] tti(Int64) -&gt; Expiry[K, V]</code></dt>
 <dd>Time-to-idle: the entry expires <code>duration</code> nanoseconds after its most recent read or write.</dd>
 <dt><code>fn[K, V] ttl(Int64) -&gt; Expiry[K, V]</code></dt>
@@ -84,49 +84,55 @@
 <dt><code>type Cache[K, V]</code></dt>
 <dd>A bounded cache generic over key <code>K</code> and value <code>V</code>. The eviction strategy is erased behind the open <code>Policy</code> contract, so one <code>Cache</code> type serves every strategy; <code>new</code> accepts a third-party policy without changing this type. The default strategy, chosen by <code>tinylfu_cache</code>, is W-TinyLFU; <code>lru_cache</code>, <code>s3fifo_cache</code>, <code>arc_cache</code>, and <code>lfu_cache</code> provide the other shipped strategies.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::contains(Self[K, V], K) -&gt; Bool</code></dt>
-<dd>Whether <code>key</code> is present and not expired. Expired entries are purged and report as absent. This is a presence check: it neither refreshes a time-to-idle deadline nor counts a hit.</dd>
+<dd>Whether <code>key</code> is present and not expired.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::entry(Self[K, V], K) -&gt; Entry[K, V]</code></dt>
-<dd>Returns a snapshot of the entry for <code>key</code>. Panics if the key is absent or expired; prefer <code>entry_or_null</code> when absence is expected.</dd>
+<dd>Returns a snapshot of the entry for <code>key</code>. Panics if absent or expired.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::entry_or_null(Self[K, V], K) -&gt; Entry[K, V]?</code></dt>
-<dd>Returns a snapshot of the entry for <code>key</code>, or <code>None</code>. The snapshot is a copy detached from the cache.</dd>
+<dd>Returns a detached snapshot of the entry for <code>key</code>, or <code>None</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::get(Self[K, V], K) -&gt; V?</code></dt>
-<dd>Returns the value for <code>key</code>, or <code>None</code> if absent or expired. A successful read counts a hit and bumps the entry&#x27;s recency; an expired or missing read counts a miss.</dd>
+<dd>Returns the value for <code>key</code>, or <code>None</code> if absent or expired.</dd>
+<dt><code>fn[K : Eq + Hash, V] Cache::get_at(Self[K, V], K, Int64) -&gt; V?</code></dt>
+<dd>Pure Sans-I/O read taking an explicit nanosecond timestamp <code>now</code> instead of querying the injected clock.</dd>
 <dt><code>fn[K : Eq + Hash, V, E : Error] Cache::get_with(Self[K, V], K, (K) -&gt; V raise E, expire_after? : Int64) -&gt; V raise E</code></dt>
-<dd>Returns the value for <code>key</code>. On a miss, runs <code>loader(key)</code> and stores the result. The loader may raise; a raised error is not cached, is counted as a load failure, and is handed to the caller unchanged. <code>expire_after</code> does to the loaded value what it does to <code>set</code>.</dd>
+<dd>Returns the value for <code>key</code>. On a miss, runs <code>loader(key)</code> and stores the result. A raised error is not cached and increments <code>load_failure_count</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::insert(Self[K, V], K, V, expire_after? : Int64) -&gt; V?</code></dt>
-<dd>Inserts or replaces <code>key</code> and hands back the value it displaced, which is <code>None</code> when the key was not there. This is <code>set</code> with the old value returned, for a caller that has to undo or account for what it replaced; the removal listener still hears about the replaced value as <code>Replaced</code>. <code>expire_after</code> means what it means on <code>set</code>.</dd>
+<dd>Inserts or replaces <code>key</code> and returns the value it displaced, if any.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::invalidate(Self[K, V], K) -&gt; Bool</code></dt>
-<dd>Removes <code>key</code> explicitly (alias of <code>remove</code>). Returns whether it was present.</dd>
+<dd>Removes <code>key</code> explicitly (alias of <code>remove</code>).</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::invalidate_all(Self[K, V]) -&gt; Unit</code></dt>
 <dd>Removes every entry, reporting each to the removal listener as <code>Explicit</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::invalidate_if(Self[K, V], (K, V) -&gt; Bool) -&gt; Int64</code></dt>
-<dd>Removes every entry for which <code>pred(key, value)</code> is true. Returns the number removed.</dd>
+<dd>Removes every entry for which <code>pred(key, value)</code> is true.</dd>
 <dt><code>fn[K, V] Cache::now(Self[K, V]) -&gt; Int64</code></dt>
-<dd>The clock&#x27;s current reading — the one the cache compares deadlines and write times against.</dd>
+<dd>The clock&#x27;s current reading.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::peek(Self[K, V], K) -&gt; V?</code></dt>
-<dd>Returns the value for <code>key</code> without recording a hit or a miss, moving the entry&#x27;s place in the eviction order, or restarting a time-to-idle deadline. An entry past its deadline is dropped and reported as <code>Expired</code>, as it is on any other read, so a peek never answers with a dead value. Use it to look at an entry without changing what the cache will evict next: a metrics sweep, a debug view, or a check made on the side of a read that is counted elsewhere.</dd>
+<dd>Returns the value for <code>key</code> without recording a hit or miss, moving its eviction position, or restarting a time-to-idle deadline.</dd>
 <dt><code>fn[K, V] Cache::policy_size(Self[K, V]) -&gt; Int32</code></dt>
 <dd>Number of entries the eviction policy currently tracks (equals <code>size</code>).</dd>
+<dt><code>fn[K : Eq + Hash, V] Cache::purge_at(Self[K, V], Int64) -&gt; Int64</code></dt>
+<dd>Pure Sans-I/O expiration sweep at explicit nanosecond timestamp <code>now</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::purge_expired(Self[K, V]) -&gt; Int64</code></dt>
-<dd>Drops every entry whose deadline has passed, reports each to the removal listener as <code>Expired</code>, and returns how many went. Expiry is otherwise lazy: an entry past its deadline is dropped when something asks for it. An entry nobody asks for again keeps its space and its place in the policy&#x27;s order until then, which is why a cache that writes more than it reads needs this sweep. Counters are untouched: a sweep is housekeeping, not a read.</dd>
+<dd>Drops every entry whose deadline has passed via the O(1) timing wheel.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::remove(Self[K, V], K) -&gt; Bool</code></dt>
 <dd>Removes <code>key</code> explicitly. Returns whether it was present.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::set(Self[K, V], K, V, expire_after? : Int64) -&gt; Unit</code></dt>
-<dd>Inserts or replaces <code>key</code>. A replaced value is reported to the removal listener as <code>Replaced</code>; an insertion calls <code>after_update</code> when the key was already present, otherwise <code>after_create</code>. <code>expire_after</code> fixes this entry&#x27;s deadline at <code>expire_after</code> nanoseconds from now, for this write only: the cache&#x27;s own rule does not apply to it, and a later read will not move the deadline it computed. Write the entry again without it to hand the entry back to the cache&#x27;s rule.</dd>
+<dd>Inserts or replaces <code>key</code>. A replaced value is reported to the removal listener as <code>Replaced</code>; an insertion calls <code>after_update</code> when the key was already present, otherwise <code>after_create</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::set_at(Self[K, V], K, V) -&gt; Unit</code></dt>
 <dd>Writes <code>value</code> under <code>key</code> (<code>cache<code>key</code> = value</code>).</dd>
+<dt><code>fn[K : Eq + Hash, V] Cache::set_at_ns(Self[K, V], K, V, Int64, expire_after? : Int64) -&gt; V?</code></dt>
+<dd>Pure Sans-I/O write taking an explicit nanosecond timestamp <code>now</code> instead of querying the injected clock.</dd>
 <dt><code>fn[K, V] Cache::size(Self[K, V]) -&gt; Int64</code></dt>
 <dd>Number of entries currently stored.</dd>
 <dt><code>fn[K, V] Cache::stats(Self[K, V]) -&gt; CacheStats</code></dt>
 <dd>A copy of the running counters.</dd>
 <dt><code>fn[K, V] Cache::to_array(Self[K, V]) -&gt; Array[(K, V)]</code></dt>
-<dd>A snapshot of every live entry as <code>(key, value)</code> pairs, in no particular order. Useful for persistence and for tests.</dd>
+<dd>A snapshot of every live entry as <code>(key, value)</code> pairs.</dd>
 <dt><code>fn[K : Eq + Hash, V, E : Error] Cache::try_get_with(Self[K, V], K, (K) -&gt; V? raise E, expire_after? : Int64) -&gt; V? raise E</code></dt>
-<dd>Like <code>get_with</code>, but <code>loader</code> may return <code>None</code> to signal &quot;no value&quot;; such a result is not cached and <code>None</code> is returned. A raised error propagates to the caller and is counted as a load failure.</dd>
+<dd>Like <code>get_with</code>, but <code>loader</code> may return <code>None</code> to signal &quot;no value&quot;.</dd>
 <dt><code>fn[K, V] Cache::weight(Self[K, V]) -&gt; Int64</code></dt>
-<dd>The total weight of the entries the cache holds, which is what a weigher budgets against. Without a weigher every entry weighs one, so this equals <code>size</code>. The figure is added up over the entries on each call rather than kept as a running total, so it is a report and not a hot-path call. Entries whose deadline has passed still count until something removes them: call <code>purge_expired</code> first to report what is live.</dd>
+<dd>Total weight of all entries currently stored.</dd>
 <dt><code>fn[K : Eq + Hash, V] Cache::written_at(Self[K, V], K) -&gt; Int64?</code></dt>
-<dd>The clock reading at which the live value for <code>key</code> was written, or <code>None</code> if the key is absent or expired. A write of any kind counts, so a value the caller stored and a value a loader produced age the same way.</dd>
+<dd>The clock reading at which the live value for <code>key</code> was written, or <code>None</code>.</dd>
 <dt><code>struct CacheStats</code></dt>
 <dd>Counters the cache keeps while it runs. The raw counts are exposed so callers can aggregate them; <code>hit_rate</code> and <code>miss_rate</code> are derived.</dd>
 <dt><code>fn CacheStats::hit_rate(Self) -&gt; Double</code></dt>
@@ -145,6 +151,20 @@
 <dd>Why an entry left the cache.</dd>
 <dt><code>struct Expiry[K, V]</code></dt>
 <dd>Per-entry lifetime policy. Each callback returns an absolute nanosecond deadline, or <code>None</code> to leave the existing deadline untouched (when the callback does not apply) or to let the entry live until capacity eviction (on create). <code>after_read</code> and <code>after_update</code> receive the current deadline so they can extend or keep it. A pure time-to-live from creation uses <code>ttl</code>; a time-to-idle (idle) lifetime uses <code>tti</code>; anything else is expressed with the three callbacks directly.</dd>
+<dt><code>type ExpiryWheel</code></dt>
+<dd><span class='api__none'>No description yet.</span></dd>
+<dt><code>fn ExpiryWheel::advance(Self, Int64) -&gt; Array[Int64]</code></dt>
+<dd>Advances the wheel cursor to <code>now</code> and returns all entry ids whose deadline has elapsed (<code>expire_at &lt;= now</code>), removing them from the wheel.</dd>
+<dt><code>fn ExpiryWheel::cancel(Self, Int64) -&gt; Unit</code></dt>
+<dd>Cancels the scheduled deadline for <code>id</code>, if any, in O(1) time.</dd>
+<dt><code>fn ExpiryWheel::is_empty(Self) -&gt; Bool</code></dt>
+<dd>Whether the wheel holds no scheduled entries.</dd>
+<dt><code>fn ExpiryWheel::new() -&gt; Self</code></dt>
+<dd>Creates an empty hierarchical timing wheel.</dd>
+<dt><code>fn ExpiryWheel::schedule(Self, Int64, Int64, Int64) -&gt; Unit</code></dt>
+<dd>Schedules <code>id</code> to expire at absolute nanosecond timestamp <code>expire_at</code>, replacing any previous deadline registered for <code>id</code>.</dd>
+<dt><code>fn ExpiryWheel::size(Self) -&gt; Int32</code></dt>
+<dd>Number of scheduled entry ids tracked by the wheel.</dd>
 </dl>
 <h3 class="api__h">Type aliases</h3><dl class="api">
 <dt><code>type Clock = () -&gt; Int64</code></dt>
@@ -161,7 +181,7 @@
 <p>The same cache behind an await, with loads coalesced per key, and the same cache split over independent shards.</p>
 <h3 class="api__h">Functions and values</h3><dl class="api">
 <dt><code>let default_shards : Int32</code></dt>
-<dd>How many shards a cache gets when the caller does not say. Eight is enough that a busy key crowds out little else, and small enough that each shard still holds a working set worth keeping.</dd>
+<dd>How many shards a cache gets when the caller does not say.</dd>
 <dt><code>fn[K] refresh_every(Int64) -&gt; Refresh[K]</code></dt>
 <dd>A refresh window of <code>ns</code> nanoseconds after the write, with nothing listening for failures.</dd>
 </dl>
@@ -190,6 +210,8 @@
 <dd>Whether <code>key</code> is present and live. A presence check: no hit, no idle refresh.</dd>
 <dt><code>fn[K : Eq + Hash, V] AsyncCache::get(Self[K, V], K) -&gt; V?</code></dt>
 <dd>Reads <code>key</code>, or <code>None</code>.</dd>
+<dt><code>async fn[K : Eq + Hash, V] AsyncCache::get_or_try_init(Self[K, V], K, async (K) -&gt; V) -&gt; V</code></dt>
+<dd>An asynchronous handle around a cache. Loads are coalesced per key: while one task is computing a value for a key, other tasks asking for the same key wait for that computation instead of starting their own; tasks asking for other keys never wait on it. No lock is held while the loader runs. The only shared mutable state is the in-flight table, whose reads and writes are synchronous, so under the cooperative scheduler they never interleave. The first task to miss records a per-key <code>Lazy</code>, releases the scheduler by awaiting it, and the loader runs outside any shared critical section.</dd>
 <dt><code>async fn[K : Eq + Hash, V] AsyncCache::get_with(Self[K, V], K, async (K) -&gt; V, refresh_after? : Int64) -&gt; V</code></dt>
 <dd>An asynchronous handle around a cache. Loads are coalesced per key: while one task is computing a value for a key, other tasks asking for the same key wait for that computation instead of starting their own; tasks asking for other keys never wait on it. No lock is held while the loader runs. The only shared mutable state is the in-flight table, whose reads and writes are synchronous, so under the cooperative scheduler they never interleave. The first task to miss records a per-key <code>Lazy</code>, releases the scheduler by awaiting it, and the loader runs outside any shared critical section.</dd>
 <dt><code>fn[K, V] AsyncCache::inner(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
@@ -261,23 +283,29 @@
 <dt><code>struct Refresh[K]</code></dt>
 <dd>When a value should be reloaded, and who hears about a reload that failed. A value older than <code>after</code> still answers a read, and the loader runs behind the read to replace it. The same key has one reload in flight at a time, and a reload that raises leaves the old value in place and reports the error to <code>on_failure</code>. <code>None</code> never refreshes on its own: the value stays until it expires or is evicted. Only the asynchronous cache acts on this. The synchronous cache answers a read and returns, with nowhere to run a reload, so a value there changes only when something writes it.</dd>
 <dt><code>type ShardedCache[K, V]</code></dt>
-<dd>A cache split into independent shards, each with its own entries, its own eviction budget and its own in-flight table. A key always lands in the same shard, so a read or a write behaves exactly as it does on a single cache; what changes is that traffic in one shard cannot evict entries in another, and a slow loader in one shard holds up nothing in the others. The shard is <code>hash(key) modulo shards</code>, so the split is stable across calls and across processes only as far as the runtime&#x27;s hash seed is. The runtime schedules tasks cooperatively, so sharding is not by itself a speed-up: it is the unit a caller can hand to its own threads, and the unit that keeps unrelated workloads from pushing each other out.</dd>
+<dd>A cache split into independent shards, each guarded by its own <code>@moonsync/lock.RwLock</code> with its own eviction budget and in-flight table. Reads acquire only the shared read lock (compatible with S3-FIFO&#x27;s pointer-free 2-bit hit counter fast path), while writes and evictions take the shard&#x27;s exclusive write lock.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::contains(Self[K, V], K) -&gt; Bool</code></dt>
 <dd>Whether <code>key</code> is present and live in the shard that holds it.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::get(Self[K, V], K) -&gt; V?</code></dt>
-<dd>Reads <code>key</code> from the shard that holds it, or <code>None</code>.</dd>
+<dd>Reads <code>key</code> from the shard that holds it, or <code>None</code>. Uses the shard&#x27;s shared read lock on S3-FIFO fast-path shards.</dd>
 <dt><code>async fn[K : Eq + Hash, V] ShardedCache::get_with(Self[K, V], K, async (K) -&gt; V) -&gt; V</code></dt>
-<dd>A cache split into independent shards, each with its own entries, its own eviction budget and its own in-flight table. A key always lands in the same shard, so a read or a write behaves exactly as it does on a single cache; what changes is that traffic in one shard cannot evict entries in another, and a slow loader in one shard holds up nothing in the others. The shard is <code>hash(key) modulo shards</code>, so the split is stable across calls and across processes only as far as the runtime&#x27;s hash seed is. The runtime schedules tasks cooperatively, so sharding is not by itself a speed-up: it is the unit a caller can hand to its own threads, and the unit that keeps unrelated workloads from pushing each other out.</dd>
+<dd>A cache split into independent shards, each guarded by its own <code>@moonsync/lock.RwLock</code> with its own eviction budget and in-flight table. Reads acquire only the shared read lock (compatible with S3-FIFO&#x27;s pointer-free 2-bit hit counter fast path), while writes and evictions take the shard&#x27;s exclusive write lock.</dd>
+<dt><code>fn[K, V] ShardedCache::has_fast_read(Self[K, V], Int32) -&gt; Bool</code></dt>
+<dd>Whether the shard&#x27;s <code>S3Fifo</code> fast path is enabled.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::invalidate(Self[K, V], K) -&gt; Bool</code></dt>
-<dd>Removes <code>key</code> from the shard that holds it. Returns whether it was present.</dd>
+<dd>Removes <code>key</code> from the shard that holds it.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::invalidate_all(Self[K, V]) -&gt; Unit</code></dt>
 <dd>Removes every entry in every shard.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::new(make~ : (Int32) -&gt; @moonkart.Cache[K, V], shards? : Int32) -&gt; Self[K, V]</code></dt>
 <dd>Builds <code>shards</code> caches. <code>make</code> is called once per shard with that shard&#x27;s index, so each one can be bounded and tuned on its own.</dd>
+<dt><code>fn[K : Eq + Hash, V] ShardedCache::new_s3fifo(Int64, shards? : Int32, clock? : () -&gt; Int64) -&gt; Self[K, V]</code></dt>
+<dd>Builds <code>shards</code> S3-FIFO shards wired to the pointer-free 2-bit hit counter read fast path under per-shard <code>RwLock</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::peek(Self[K, V], K) -&gt; V?</code></dt>
-<dd>Reads <code>key</code> without counting a hit or a miss and without moving it in the eviction order, as <code>Cache::peek</code> does.</dd>
+<dd>Reads <code>key</code> without counting a hit or miss or moving its eviction position.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::purge_expired(Self[K, V]) -&gt; Int64</code></dt>
-<dd>Sweeps every shard for entries past their deadline, and returns how many went altogether.</dd>
+<dd>Sweeps every shard for entries past their deadline.</dd>
+<dt><code>fn[K, V] ShardedCache::reader_count(Self[K, V], Int32) -&gt; Int32</code></dt>
+<dd>Current active reader count holding the shared read lock on <code>shard</code>.</dd>
 <dt><code>fn[K : Eq + Hash, V] ShardedCache::set(Self[K, V], K, V) -&gt; Unit</code></dt>
 <dd>Inserts or replaces <code>key</code> in the shard that holds it.</dd>
 <dt><code>fn[K : Hash, V] ShardedCache::shard_of(Self[K, V], K) -&gt; Int32</code></dt>
@@ -289,9 +317,9 @@
 <dt><code>fn[K, V] ShardedCache::stats(Self[K, V]) -&gt; @moonkart.CacheStats</code></dt>
 <dd>The counters of every shard added together.</dd>
 <dt><code>async fn[K : Eq + Hash, V] ShardedCache::try_get_with(Self[K, V], K, async (K) -&gt; V?) -&gt; V?</code></dt>
-<dd>A cache split into independent shards, each with its own entries, its own eviction budget and its own in-flight table. A key always lands in the same shard, so a read or a write behaves exactly as it does on a single cache; what changes is that traffic in one shard cannot evict entries in another, and a slow loader in one shard holds up nothing in the others. The shard is <code>hash(key) modulo shards</code>, so the split is stable across calls and across processes only as far as the runtime&#x27;s hash seed is. The runtime schedules tasks cooperatively, so sharding is not by itself a speed-up: it is the unit a caller can hand to its own threads, and the unit that keeps unrelated workloads from pushing each other out.</dd>
+<dd>A cache split into independent shards, each guarded by its own <code>@moonsync/lock.RwLock</code> with its own eviction budget and in-flight table. Reads acquire only the shared read lock (compatible with S3-FIFO&#x27;s pointer-free 2-bit hit counter fast path), while writes and evictions take the shard&#x27;s exclusive write lock.</dd>
 <dt><code>fn[K, V] ShardedCache::weight(Self[K, V]) -&gt; Int64</code></dt>
-<dd>The total weight held across all shards, as <code>Cache::weight</code> adds it up.</dd>
+<dd>Total weight held across all shards.</dd>
 </dl>
 <h3 class="api__h">Type aliases</h3><dl class="api">
 <dt><code>type Spawn = (async () -&gt; Unit) -&gt; Unit</code></dt>
@@ -310,9 +338,11 @@
 <dt><code>fn new_lru(cap? : Int64, max_weight? : Int64) -&gt; Lru</code></dt>
 <dd>Creates an LRU policy. Set at most one of <code>max_weight</code> (evict by weight) or <code>cap</code> (evict by entry count).</dd>
 <dt><code>fn new_s3fifo(cap? : Int64, max_weight? : Int64) -&gt; S3Fifo</code></dt>
-<dd>Creates an S3-FIFO-inspired second-chance FIFO. Bound by <code>cap</code> (entry count) or <code>max_weight</code> (total weight).</dd>
-<dt><code>fn new_tinylfu(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double) -&gt; Tinylfu</code></dt>
-<dd>Creates a W-TinyLFU policy. <code>window_ratio</code> sizes the admission window; <code>protected_ratio</code> sizes the protected segment of the main region.</dd>
+<dd>Creates a three-queue S3-FIFO policy bounded by <code>cap</code> (entry count) or <code>max_weight</code> (total weight).</dd>
+<dt><code>fn new_tinylfu(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, adaptive? : Bool) -&gt; Tinylfu</code></dt>
+<dd>Creates a W-TinyLFU policy. <code>window_ratio</code> sizes the admission window; <code>protected_ratio</code> sizes the protected segment of the main region. Set <code>adaptive=true</code> to enable hill-climbing window sizing.</dd>
+<dt><code>let s3fifo_small_ratio : Double</code></dt>
+<dd>Fraction of capacity allocated to the <code>small</code> probation FIFO in S3-FIFO.</dd>
 <dt><code>let tinylfu_protected_ratio : Double</code></dt>
 <dd>Fraction of the main region given to the protected segment in W-TinyLFU. Entries read at least once are promoted here, away from the probation queue.</dd>
 <dt><code>let tinylfu_window_ratio : Double</code></dt>
@@ -335,6 +365,20 @@
 <dd>Adaptive Replacement Cache (ARC) policy: dynamically balances recency (<code>T1</code>) and frequency (<code>T2</code>) using ghost eviction history lists (<code>B1</code>, <code>B2</code>), adapting target window size <code>p</code> without fixed tuning knobs.</dd>
 <dt><code>fn Arc::target(Self) -&gt; Int64</code></dt>
 <dd>Current adaptive weight target <code>p</code> assigned to the recency region <code>T1</code>.</dd>
+<dt><code>type Climber</code></dt>
+<dd>Hill-climbing adaptive window ratio tuner for W-TinyLFU (Caffeine-style). Tracks hit rate across sample intervals and nudges <code>window_ratio</code> within <code><code>0.01, 0.99</code></code> in the direction that improved the hit rate gradient.</dd>
+<dt><code>fn Climber::maybe_adjust(Self) -&gt; (Bool, Double)</code></dt>
+<dd>Advances the climber if a full sampling window has completed and returns <code>(changed, ratio)</code> indicating whether <code>window_ratio</code> moved.</dd>
+<dt><code>fn Climber::new(initial? : Double, sample_size? : Int64) -&gt; Self</code></dt>
+<dd>Creates a hill-climbing tuner initialized at <code>initial</code> (clamped to <code><code>0.01, 0.99</code></code>).</dd>
+<dt><code>fn Climber::ratio(Self) -&gt; Double</code></dt>
+<dd>Current recommended admission window fraction in <code><code>0.01, 0.99</code></code>.</dd>
+<dt><code>fn Climber::record_hit(Self) -&gt; Unit</code></dt>
+<dd>Records one cache hit in the current sampling window.</dd>
+<dt><code>fn Climber::record_miss(Self) -&gt; Unit</code></dt>
+<dd>Records one cache miss in the current sampling window.</dd>
+<dt><code>fn Climber::resize(Self, Int64) -&gt; Unit</code></dt>
+<dd>Resets counters and sampling window size when the cache capacity changes.</dd>
 <dt><code>type Lfu</code></dt>
 <dd>Least-frequently-used (LFU) eviction policy using O(1) frequency buckets with least-recent-access tie-breaking inside each bucket.</dd>
 <dt><code>fn Lfu::admit(Self, Int64, Int64, Int32) -&gt; Array[Int64]</code></dt>
@@ -368,35 +412,51 @@
 <dt><code>impl Policy for Tinylfu</code></dt>
 <dd>Implements the methods of <code>Policy</code> for <code>Tinylfu</code>.</dd>
 <dt><code>type S3Fifo</code></dt>
-<dd>S3-FIFO-inspired second-chance FIFO: a single FIFO queue with a <code>visited</code> bit per entry. When the queue is over budget, an entry that has been read since it entered is moved back to the tail with its bit cleared, while an entry never read since it entered is evicted. Scan floods and one-hit wonders are evicted on first sight, while repeated keys survive several rounds, at the cost of one boolean per entry.</dd>
+<dd>SOSP 2023 S3-FIFO eviction policy: three FIFO queues (<code>small</code>, <code>main</code>, <code>ghost</code>) paired with a 2-bit saturating frequency counter per entry (<code>0..=3</code>). Read hits only bump the 2-bit counter without mutating any linked list pointer, making reads lock-free-friendly and resistant to full-table scans. Entries evicted unread from <code>small</code> leave their hash in <code>ghost</code>; a second sighting within the ghost horizon admits straight into <code>main</code>.</dd>
 <dt><code>fn S3Fifo::admit(Self, Int64, Int64, Int32) -&gt; Array[Int64]</code></dt>
-<dd>S3-FIFO-inspired second-chance FIFO: a single FIFO queue with a <code>visited</code> bit per entry. When the queue is over budget, an entry that has been read since it entered is moved back to the tail with its bit cleared, while an entry never read since it entered is evicted. Scan floods and one-hit wonders are evicted on first sight, while repeated keys survive several rounds, at the cost of one boolean per entry.</dd>
+<dd>SOSP 2023 S3-FIFO eviction policy: three FIFO queues (<code>small</code>, <code>main</code>, <code>ghost</code>) paired with a 2-bit saturating frequency counter per entry (<code>0..=3</code>). Read hits only bump the 2-bit counter without mutating any linked list pointer, making reads lock-free-friendly and resistant to full-table scans. Entries evicted unread from <code>small</code> leave their hash in <code>ghost</code>; a second sighting within the ghost horizon admits straight into <code>main</code>.</dd>
 <dt><code>fn S3Fifo::forget(Self, Int64) -&gt; Unit</code></dt>
-<dd>S3-FIFO-inspired second-chance FIFO: a single FIFO queue with a <code>visited</code> bit per entry. When the queue is over budget, an entry that has been read since it entered is moved back to the tail with its bit cleared, while an entry never read since it entered is evicted. Scan floods and one-hit wonders are evicted on first sight, while repeated keys survive several rounds, at the cost of one boolean per entry.</dd>
+<dd>SOSP 2023 S3-FIFO eviction policy: three FIFO queues (<code>small</code>, <code>main</code>, <code>ghost</code>) paired with a 2-bit saturating frequency counter per entry (<code>0..=3</code>). Read hits only bump the 2-bit counter without mutating any linked list pointer, making reads lock-free-friendly and resistant to full-table scans. Entries evicted unread from <code>small</code> leave their hash in <code>ghost</code>; a second sighting within the ghost horizon admits straight into <code>main</code>.</dd>
+<dt><code>fn S3Fifo::freq_of(Self, Int64) -&gt; Int32?</code></dt>
+<dd>Current 2-bit frequency counter (<code>0..=3</code>) of <code>id</code>, or <code>None</code> if absent.</dd>
 <dt><code>fn S3Fifo::hit(Self, Int64, Int32) -&gt; Unit</code></dt>
-<dd>S3-FIFO-inspired second-chance FIFO: a single FIFO queue with a <code>visited</code> bit per entry. When the queue is over budget, an entry that has been read since it entered is moved back to the tail with its bit cleared, while an entry never read since it entered is evicted. Scan floods and one-hit wonders are evicted on first sight, while repeated keys survive several rounds, at the cost of one boolean per entry.</dd>
+<dd>SOSP 2023 S3-FIFO eviction policy: three FIFO queues (<code>small</code>, <code>main</code>, <code>ghost</code>) paired with a 2-bit saturating frequency counter per entry (<code>0..=3</code>). Read hits only bump the 2-bit counter without mutating any linked list pointer, making reads lock-free-friendly and resistant to full-table scans. Entries evicted unread from <code>small</code> leave their hash in <code>ghost</code>; a second sighting within the ghost horizon admits straight into <code>main</code>.</dd>
+<dt><code>fn S3Fifo::hit_fast(Self, Int64) -&gt; Bool</code></dt>
+<dd>Lock-free-friendly read fast path: increments the entry&#x27;s 2-bit saturating counter without mutating any queue link. Returns <code>true</code> if <code>id</code> is live.</dd>
+<dt><code>fn S3Fifo::queues(Self) -&gt; (Int32, Int32, Int32)</code></dt>
+<dd>Queue lengths <code>(small, main, ghost)</code> for diagnostics and testing.</dd>
 <dt><code>fn S3Fifo::size(Self) -&gt; Int32</code></dt>
-<dd>S3-FIFO-inspired second-chance FIFO: a single FIFO queue with a <code>visited</code> bit per entry. When the queue is over budget, an entry that has been read since it entered is moved back to the tail with its bit cleared, while an entry never read since it entered is evicted. Scan floods and one-hit wonders are evicted on first sight, while repeated keys survive several rounds, at the cost of one boolean per entry.</dd>
+<dd>SOSP 2023 S3-FIFO eviction policy: three FIFO queues (<code>small</code>, <code>main</code>, <code>ghost</code>) paired with a 2-bit saturating frequency counter per entry (<code>0..=3</code>). Read hits only bump the 2-bit counter without mutating any linked list pointer, making reads lock-free-friendly and resistant to full-table scans. Entries evicted unread from <code>small</code> leave their hash in <code>ghost</code>; a second sighting within the ghost horizon admits straight into <code>main</code>.</dd>
 <dt><code>type Sketch</code></dt>
-<dd>A frequency sketch: four rows of 4-bit counters, sized from the number of entries the caller wants to remember, with the whole table halved once the sample window fills. It answers &quot;how often has this key been seen lately&quot; from a hash alone, so a key keeps its history after it leaves and comes back. The shape follows the sketch behind TinyLFU, as Caffeine and moka implement it: a counter per entry per row (four rows, four times the capacity rounded up to a power of two), counters saturating at 15, and a reset that halves every counter every <code>10 × capacity</code> records. The reset is what keeps the estimate about recent traffic rather than the whole history.</dd>
+<dd>A 64-bit SWAR bit-packed 4-row 4-bit Count-Min frequency sketch paired with a 1-bit Doorknob Bloom pre-filter. Each <code>UInt64</code> word packs 16 saturating 4-bit counters (<code>0..=15</code>), cutting counter memory by 8× relative to an <code>Int32</code> array and halving all 16 slots simultaneously via <code>(word &gt;&gt; 1) &amp; 0x7777_7777_7777_7777UL</code> on every reset.</dd>
 <dt><code>fn Sketch::age(Self) -&gt; Unit</code></dt>
-<dd>Halves every counter and the sample count. <code>record</code> runs this when the window fills; calling it directly forgets old traffic at once.</dd>
+<dd>Halves all 4-bit counters simultaneously via 64-bit SWAR bit masking and resets the Doorknob filter.</dd>
+<dt><code>fn Sketch::doorknob_reset(Self) -&gt; Unit</code></dt>
+<dd>Clears the 1-bit Doorknob Bloom filter.</dd>
+<dt><code>fn Sketch::doorknob_seen(Self, Int32) -&gt; Bool</code></dt>
+<dd>Queries and sets the 1-bit Doorknob pre-filter for <code>hash</code>. Returns <code>true</code> if <code>hash</code> was already present in the current sample window.</dd>
 <dt><code>fn Sketch::estimate(Self, Int32) -&gt; Int32</code></dt>
-<dd>The estimated frequency of the key whose hash is <code>hash</code>: the smallest of its four counters, which is the estimate the collisions cannot inflate.</dd>
+<dd>The estimated frequency of the key whose hash is <code>hash</code>: the smallest of its four 4-bit counters, which collisions cannot inflate.</dd>
 <dt><code>fn Sketch::new(Int32) -&gt; Self</code></dt>
-<dd>Creates a sketch sized for <code>capacity</code> keys. A capacity below 16 is treated as 16, which is the smallest table whose rows still spread the hashes.</dd>
+<dd>Creates a SWAR-packed sketch sized for <code>capacity</code> keys. Capacities below 16 are rounded up to 16 slots per row (one 64-bit word per row).</dd>
 <dt><code>fn Sketch::record(Self, Int32) -&gt; Unit</code></dt>
 <dd>Counts one sighting of the key whose hash is <code>hash</code>, halving the whole table first when the sample window is full.</dd>
+<dt><code>fn Sketch::record_filtered(Self, Int32) -&gt; Unit</code></dt>
+<dd>Counts one sighting of <code>hash</code> with Doorknob pre-filtering: first sighting marks the 1-bit filter without inflating the 4-bit counters; subsequent sightings increment all four rows.</dd>
 <dt><code>type Tinylfu</code></dt>
-<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) that is guarded by a frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. This is the cache&#x27;s default strategy.</dd>
+<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) guarded by a SWAR frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. Optional hill-climbing tunes <code>window_ratio</code> dynamically across traffic shifts.</dd>
 <dt><code>fn Tinylfu::admit(Self, Int64, Int64, Int32) -&gt; Array[Int64]</code></dt>
-<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) that is guarded by a frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. This is the cache&#x27;s default strategy.</dd>
+<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) guarded by a SWAR frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. Optional hill-climbing tunes <code>window_ratio</code> dynamically across traffic shifts.</dd>
 <dt><code>fn Tinylfu::forget(Self, Int64) -&gt; Unit</code></dt>
-<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) that is guarded by a frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. This is the cache&#x27;s default strategy.</dd>
+<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) guarded by a SWAR frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. Optional hill-climbing tunes <code>window_ratio</code> dynamically across traffic shifts.</dd>
 <dt><code>fn Tinylfu::hit(Self, Int64, Int32) -&gt; Unit</code></dt>
-<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) that is guarded by a frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. This is the cache&#x27;s default strategy.</dd>
+<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) guarded by a SWAR frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. Optional hill-climbing tunes <code>window_ratio</code> dynamically across traffic shifts.</dd>
+<dt><code>fn Tinylfu::segment_weights(Self) -&gt; (Int64, Int64, Int64)</code></dt>
+<dd>Returns the current segment weights <code>(window, probation, protected)</code>.</dd>
 <dt><code>fn Tinylfu::size(Self) -&gt; Int32</code></dt>
-<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) that is guarded by a frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. This is the cache&#x27;s default strategy.</dd>
+<dd>W-TinyLFU policy: a small admission window feeds a segmented LRU (probation and protected) guarded by a SWAR frequency sketch keyed by the entry&#x27;s key hash, so often-read keys survive even after they age out of recency. Optional hill-climbing tunes <code>window_ratio</code> dynamically across traffic shifts.</dd>
+<dt><code>fn Tinylfu::window_ratio(Self) -&gt; Double</code></dt>
+<dd>Current admission window ratio in use (reflects hill-climbing adjustments when <code>adaptive=true</code>).</dd>
 </dl>
 <h3 class="api__h">Traits</h3><dl class="api">
 <dt><code>trait Policy</code></dt>
@@ -417,36 +477,40 @@
 <p>A memory cache and a bounded file behind it, for the native target.</p>
 <div class="note"><span>Native only: the filesystem in the standard library is asynchronous and native-only. <code>storage</code> offers the same contract on the js target.</span></div>
 <h3 class="api__h">Types and methods</h3><dl class="api">
+<dt><code>impl[K, V] @moonsync.AsyncClosable for DiskCache[K, V]</code></dt>
+<dd>Implements the methods of <code>K, V] @moonsync.AsyncClosable</code> for <code>DiskCache<code>K, V</code></code>.</dd>
 <dt><code>struct DiskCache[K, V]</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>fn[K, V] DiskCache::budget(Self[K, V]) -&gt; Int64</code></dt>
-<dd>The bytes the file&#x27;s live records take, against the budget it was opened with.</dd>
+<dd>The byte budget for live framed records in the log.</dd>
 <dt><code>fn[K, V] DiskCache::cache(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
 <dd>The in-memory cache underneath.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::compact(Self[K, V]) -&gt; Unit</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>fn[K : Eq + Hash, V] DiskCache::contains(Self[K, V], K) -&gt; Bool</code></dt>
-<dd>Whether <code>key</code> would be found: in memory, or in the file.</dd>
+<dd>Whether <code>key</code> is present in memory or in the file index.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::get(Self[K, V], K) -&gt; V?</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
+<dt><code>fn[K, V] DiskCache::is_closed(Self[K, V]) -&gt; Bool</code></dt>
+<dd>Whether <code>close_async</code> has been called on this handle.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::open(@moonkart.Cache[K, V], StringView, (K) -&gt; Bytes, (Bytes) -&gt; K?, (V) -&gt; Bytes, (Bytes) -&gt; V?, max_bytes? : Int64, admission? : @policy.Admission) -&gt; Self[K, V]</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>async fn[K : Eq + Hash + @json.ToJson + @json.FromJson, V : @json.ToJson + @json.FromJson] DiskCache::open_json(@moonkart.Cache[K, V], StringView, max_bytes? : Int64, admission? : @policy.Admission) -&gt; Self[K, V]</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>fn[K, V] DiskCache::path(Self[K, V]) -&gt; String</code></dt>
 <dd>The path this cache persists to.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::remove(Self[K, V], K) -&gt; Bool</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>async fn[K : Eq + Hash, V] DiskCache::set(Self[K, V], K, V) -&gt; Unit</code></dt>
-<dd>A cache backed by both memory and a file. The memory cache answers reads; the file holds a record for every write it keeps, so the cache survives a restart, and the file is itself bounded: <code>max_bytes</code> caps the live records, and when a write would spend the last of the budget the rule in <code>admission</code> decides whether the newcomer or a resident record leaves. Keys and values are encoded with codecs you supply, so the layer stays generic and imposes no wire format of its own. Records restored on open are replayed through <code>set</code>, so the memory cache&#x27;s current capacity and expiry policy apply to them, and they count as written when the cache opens: a record on the file carries no write time, so a refresh window starts again after a restart. Call <code>compact</code> periodically so the file does not grow without bound.</dd>
+<dd>A cache backed by both memory and a CRC-32C framed append-only file.</dd>
 <dt><code>fn[K, V] DiskCache::size(Self[K, V]) -&gt; Int64</code></dt>
-<dd>Number of entries in memory. The file&#x27;s own count is in <code>stats</code>.</dd>
+<dd>Number of entries in memory.</dd>
 <dt><code>fn[K, V] DiskCache::stats(Self[K, V]) -&gt; @tier.Stats</code></dt>
-<dd>What the file has done since it was opened.</dd>
+<dd>Snapshot of second-tier counters.</dd>
 </dl>
 <h3 class="api__h">Type aliases</h3><dl class="api">
 <dt><code>using @tier {type Stats}</code></dt>
-<dd>The counters a second tier reports: live entries, the bytes they take, and how many reads the medium answered, evicted, refused or denied.</dd>
+<dd><span class='api__none'>No description yet.</span></dd>
 </dl>
 </section>
 <section class="chapter chapter--long panel" id="storage">
@@ -459,6 +523,8 @@
 <dd>A cache backed by both memory and a store that outlives the page: the same contract as the file tier, on a medium that is a map of strings. Every write goes to memory and to the store, bounded by <code>max_bytes</code> over the record bytes, with the rule in <code>admission</code> deciding who keeps the last byte. A read that misses memory is answered from the store and put back into memory. Records found on open are restored in the store&#x27;s own order and the memory cache&#x27;s current capacity and expiry policy apply to them; a stored record carries no write time, so a restored value counts as written when the page loads.</dd>
 <dt><code>fn[K : Eq + Hash, V] StorageCache::apply_storage_event(Self[K, V], String) -&gt; Bool</code></dt>
 <dd>Drops a key this page still holds because another page wrote it: the memory entry goes, the store&#x27;s newer value stays, and the next read takes it. Returns whether the storage key belonged to this cache. A <code>storage</code> event listener passes it the key of every write another tab makes, which is what <code>StorageCache::watch</code> wires up in a browser.</dd>
+<dt><code>fn[K : Eq + Hash, V] StorageCache::as_tier(Self[K, V]) -&gt; @tier.StorageTier[K, V]</code></dt>
+<dd>Exposes this <code>StorageCache</code> as a generic <code>@tier.StorageTier</code> handle for plugging into <code>@tier.HybridCache</code>.</dd>
 <dt><code>fn[K, V] StorageCache::budget(Self[K, V]) -&gt; Int64</code></dt>
 <dd>The bytes the stored records take, against the budget the cache was opened with.</dd>
 <dt><code>fn[K, V] StorageCache::cache(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
@@ -472,7 +538,7 @@
 <dt><code>fn[K : Eq + Hash, V] StorageCache::remove(Self[K, V], K) -&gt; Bool</code></dt>
 <dd>Removes <code>key</code> from memory and from the store.</dd>
 <dt><code>fn[K : Eq + Hash, V] StorageCache::set(Self[K, V], K, V) -&gt; Unit</code></dt>
-<dd>Writes <code>key</code> to memory and to the store, then makes room if the budget is spent. A record larger than the whole budget is not written at all: it stays in memory, is counted as refused, and is gone when memory evicts it. A record the admission rule turns away is removed from the store again and counted as denied.</dd>
+<dd>Writes <code>key</code> to memory and to the store, then makes room if the budget is spent.</dd>
 <dt><code>fn[K, V] StorageCache::size(Self[K, V]) -&gt; Int64</code></dt>
 <dd>Number of entries in memory. The store&#x27;s own count is in <code>stats</code>.</dd>
 <dt><code>fn[K, V] StorageCache::stats(Self[K, V]) -&gt; @tier.Stats</code></dt>
@@ -498,6 +564,8 @@
 <h2>tier</h2>
 <p>The bookkeeping both second tiers share: which keys a slower medium holds, how big they are, and who leaves.</p>
 <h3 class="api__h">Functions and values</h3><dl class="api">
+<dt><code>fn crc32c(BytesView) -&gt; UInt32</code></dt>
+<dd>Computes the Castagnoli CRC-32C checksum over <code>view</code> (polynomial <code>0x82F63B78</code>).</dd>
 <dt><code>fn[K, V] decode_record(BytesView, (Bytes) -&gt; K?, (Bytes) -&gt; V?) -&gt; (K, V)?</code></dt>
 <dd>Decodes one record. <code>None</code> means the bytes are not a record, or a codec refused its half of it.</dd>
 <dt><code>fn[K] encode_delete((K) -&gt; Bytes, K) -&gt; Bytes</code></dt>
@@ -512,10 +580,46 @@
 <dd>The tag of a record that carries a key and a value.</dd>
 </dl>
 <h3 class="api__h">Types and methods</h3><dl class="api">
+<dt><code>type HybridCache[K, V]</code></dt>
+<dd>Two-tier hybrid cache uniting an L1 memory <code>@moonkart.Cache</code> with any L2 <code>StorageTier</code> under either <code>SpillOnEvict</code> or <code>WriteThrough</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] HybridCache::contains(Self[K, V], K) -&gt; Bool</code></dt>
+<dd>Whether <code>key</code> is present in either L1 or L2.</dd>
+<dt><code>fn[K : Eq + Hash, V] HybridCache::get(Self[K, V], K) -&gt; V?</code></dt>
+<dd>Reads <code>key</code>: checks L1 first; on a miss, reads L2 and promotes the hit back into L1 so subsequent reads stay in memory.</dd>
+<dt><code>fn[K, V] HybridCache::l1(Self[K, V]) -&gt; @moonkart.Cache[K, V]</code></dt>
+<dd>The L1 memory cache underneath.</dd>
+<dt><code>fn[K, V] HybridCache::l2(Self[K, V]) -&gt; StorageTier[K, V]</code></dt>
+<dd>The L2 storage tier underneath.</dd>
+<dt><code>fn[K, V] HybridCache::new(@moonkart.Cache[K, V], StorageTier[K, V], write_policy? : WritePolicy) -&gt; Self[K, V]</code></dt>
+<dd>Builds a hybrid cache over <code>l1</code> and <code>l2</code>.</dd>
+<dt><code>fn[K : Eq + Hash, V] HybridCache::remove(Self[K, V], K) -&gt; Bool</code></dt>
+<dd>Removes <code>key</code> from both L1 and L2.</dd>
+<dt><code>fn[K : Eq + Hash, V] HybridCache::set(Self[K, V], K, V) -&gt; Unit</code></dt>
+<dd>Writes <code>(key, value)</code>. Under <code>WriteThrough</code>, writes to L2 immediately; under <code>SpillOnEvict</code>, writes only to L1 and spills displaced entries on eviction.</dd>
+<dt><code>fn[K, V] HybridCache::size(Self[K, V]) -&gt; Int64</code></dt>
+<dd>Number of entries currently resident in L1.</dd>
+<dt><code>fn[K : Eq + Hash, V] HybridCache::spill(&amp;@policy.Policy, StorageTier[K, V], weigher? : (K, V) -&gt; Int64, clock? : () -&gt; Int64, expiry? : @moonkart.Expiry[K, V]) -&gt; Self[K, V]</code></dt>
+<dd>Builds a <code>SpillOnEvict</code> hybrid cache wired automatically so every L1 <code>Capacity</code> eviction spills straight into <code>l2</code>.</dd>
+<dt><code>fn[K, V] HybridCache::stats(Self[K, V]) -&gt; HybridStats</code></dt>
+<dd>Snapshot of hybrid cache counters.</dd>
+<dt><code>struct HybridStats</code></dt>
+<dd>Counters tracking traffic across L1 and L2 inside a <code>HybridCache</code>.</dd>
 <dt><code>struct Record</code></dt>
 <dd>Where a medium keeps one record, and how many bytes it takes there. <code>slot</code> is the medium&#x27;s own address: the file tier&#x27;s offset, or zero for a medium that finds a record by its key.</dd>
 <dt><code>struct Stats</code></dt>
 <dd>What a second tier has done since it was opened. <code>entries</code> and <code>bytes</code> describe the live records, not the size of the medium: a medium that appends keeps the space of superseded and deleted records until it rewrites itself.</dd>
+<dt><code>struct StorageTier[K, V]</code></dt>
+<dd>Open seam for any second-tier backing store (disk log, browser storage, memory-mapped segment, or remote object cache) plugged into <code>HybridCache</code>. Built as a generic record of closures (following MoonBit&#x27;s <code>Sink</code>/<code>Source</code> idiom) so callers can adapt any backing store without trait object limits.</dd>
+<dt><code>fn[K, V] StorageTier::new(get~ : (K) -&gt; V?, set~ : (K, V) -&gt; Unit, remove~ : (K) -&gt; Bool, contains~ : (K) -&gt; Bool) -&gt; Self[K, V]</code></dt>
+<dd>Constructs a <code>StorageTier</code> handle from four backing-store operations.</dd>
+<dt><code>fn[K, V] StorageTier::tier_contains(Self[K, V], K) -&gt; Bool</code></dt>
+<dd>Whether L2 currently holds <code>key</code>.</dd>
+<dt><code>fn[K, V] StorageTier::tier_get(Self[K, V], K) -&gt; V?</code></dt>
+<dd>Returns the value stored in L2 for <code>key</code>, or <code>None</code>.</dd>
+<dt><code>fn[K, V] StorageTier::tier_remove(Self[K, V], K) -&gt; Bool</code></dt>
+<dd>Removes <code>key</code> from L2, returning whether it was present.</dd>
+<dt><code>fn[K, V] StorageTier::tier_set(Self[K, V], K, V) -&gt; Unit</code></dt>
+<dd>Persists <code>(key, value)</code> in L2.</dd>
 <dt><code>type Tier[K]</code></dt>
 <dd>The keys a slower medium holds, with the bookkeeping the two-tier caches share: an index of record sizes and addresses, a least-recently-used order, a frequency sketch and a byte budget. Each method that can free room returns the keys to delete from the medium, so the caller keeps the only copy of the medium&#x27;s own rules. Copies of the value share one set of bookkeeping, so a handle can be passed by value.</dd>
 <dt><code>fn[K : Eq + Hash] Tier::admit(Self[K], K, Int64, Int32) -&gt; Array[K]</code></dt>
@@ -550,6 +654,8 @@
 <dd>Drops the least recently used records until the budget is met, without asking admission. Returns the keys the medium must delete.</dd>
 <dt><code>fn[K] Tier::stats(Self[K]) -&gt; Stats</code></dt>
 <dd>A snapshot of the counters.</dd>
+<dt><code>enum WritePolicy</code></dt>
+<dd>How writes flow from the L1 memory cache down to the L2 <code>StorageTier</code>.</dd>
 </dl>
 </section>
 

@@ -10,7 +10,9 @@ pub fn new_lru(cap? : Int64, max_weight? : Int64) -> Lru
 
 pub fn new_s3fifo(cap? : Int64, max_weight? : Int64) -> S3Fifo
 
-pub fn new_tinylfu(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double) -> Tinylfu
+pub fn new_tinylfu(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, adaptive? : Bool) -> Tinylfu
+
+pub let s3fifo_small_ratio : Double
 
 pub let tinylfu_protected_ratio : Double
 
@@ -33,6 +35,14 @@ pub fn Arc::size(Self) -> Int32
 pub fn Arc::target(Self) -> Int64
 pub impl Policy for Arc
 
+type Climber
+pub fn Climber::maybe_adjust(Self) -> (Bool, Double)
+pub fn Climber::new(initial? : Double, sample_size? : Int64) -> Self
+pub fn Climber::ratio(Self) -> Double
+pub fn Climber::record_hit(Self) -> Unit
+pub fn Climber::record_miss(Self) -> Unit
+pub fn Climber::resize(Self, Int64) -> Unit
+
 type Lfu
 pub fn Lfu::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Lfu::forget(Self, Int64) -> Unit
@@ -51,21 +61,29 @@ pub impl Policy for Lru
 type S3Fifo
 pub fn S3Fifo::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn S3Fifo::forget(Self, Int64) -> Unit
+pub fn S3Fifo::freq_of(Self, Int64) -> Int32?
 pub fn S3Fifo::hit(Self, Int64, Int32) -> Unit
+pub fn S3Fifo::hit_fast(Self, Int64) -> Bool
+pub fn S3Fifo::queues(Self) -> (Int32, Int32, Int32)
 pub fn S3Fifo::size(Self) -> Int32
 pub impl Policy for S3Fifo
 
 type Sketch
 pub fn Sketch::age(Self) -> Unit
+pub fn Sketch::doorknob_reset(Self) -> Unit
+pub fn Sketch::doorknob_seen(Self, Int32) -> Bool
 pub fn Sketch::estimate(Self, Int32) -> Int32
 pub fn Sketch::new(Int32) -> Self
 pub fn Sketch::record(Self, Int32) -> Unit
+pub fn Sketch::record_filtered(Self, Int32) -> Unit
 
 type Tinylfu
 pub fn Tinylfu::admit(Self, Int64, Int64, Int32) -> Array[Int64]
 pub fn Tinylfu::forget(Self, Int64) -> Unit
 pub fn Tinylfu::hit(Self, Int64, Int32) -> Unit
+pub fn Tinylfu::segment_weights(Self) -> (Int64, Int64, Int64)
 pub fn Tinylfu::size(Self) -> Int32
+pub fn Tinylfu::window_ratio(Self) -> Double
 pub impl Policy for Tinylfu
 
 // Type aliases

@@ -25,7 +25,7 @@ pub fn[K : Eq + Hash, V] new_with_config(&@policy.Policy, Config[K, V]) -> Cache
 
 pub fn[K : Eq + Hash, V] s3fifo_cache(cap? : Int64, max_weight? : Int64, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
 
-pub fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
+pub fn[K : Eq + Hash, V] tinylfu_cache(cap? : Int64, max_weight? : Int64, window_ratio? : Double, protected_ratio? : Double, adaptive? : Bool, weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : Expiry[K, V], removal_listener? : (K, V, EvictionReason) -> Unit) -> Cache[K, V]
 
 pub fn[K, V] tti(Int64) -> Expiry[K, V]
 
@@ -40,6 +40,7 @@ pub fn[K : Eq + Hash, V] Cache::entry(Self[K, V], K) -> Entry[K, V]
 pub fn[K : Eq + Hash, V] Cache::entry_or_null(Self[K, V], K) -> Entry[K, V]?
 #alias("_[_]")
 pub fn[K : Eq + Hash, V] Cache::get(Self[K, V], K) -> V?
+pub fn[K : Eq + Hash, V] Cache::get_at(Self[K, V], K, Int64) -> V?
 pub fn[K : Eq + Hash, V, E : Error] Cache::get_with(Self[K, V], K, (K) -> V raise E, expire_after? : Int64) -> V raise E
 pub fn[K : Eq + Hash, V] Cache::insert(Self[K, V], K, V, expire_after? : Int64) -> V?
 pub fn[K : Eq + Hash, V] Cache::invalidate(Self[K, V], K) -> Bool
@@ -48,11 +49,13 @@ pub fn[K : Eq + Hash, V] Cache::invalidate_if(Self[K, V], (K, V) -> Bool) -> Int
 pub fn[K, V] Cache::now(Self[K, V]) -> Int64
 pub fn[K : Eq + Hash, V] Cache::peek(Self[K, V], K) -> V?
 pub fn[K, V] Cache::policy_size(Self[K, V]) -> Int32
+pub fn[K : Eq + Hash, V] Cache::purge_at(Self[K, V], Int64) -> Int64
 pub fn[K : Eq + Hash, V] Cache::purge_expired(Self[K, V]) -> Int64
 pub fn[K : Eq + Hash, V] Cache::remove(Self[K, V], K) -> Bool
 pub fn[K : Eq + Hash, V] Cache::set(Self[K, V], K, V, expire_after? : Int64) -> Unit
 #alias("_[_]=_")
 pub fn[K : Eq + Hash, V] Cache::set_at(Self[K, V], K, V) -> Unit
+pub fn[K : Eq + Hash, V] Cache::set_at_ns(Self[K, V], K, V, Int64, expire_after? : Int64) -> V?
 pub fn[K, V] Cache::size(Self[K, V]) -> Int64
 pub fn[K, V] Cache::stats(Self[K, V]) -> CacheStats
 pub fn[K, V] Cache::to_array(Self[K, V]) -> Array[(K, V)]
@@ -101,6 +104,14 @@ pub(all) struct Expiry[K, V] {
   after_read : (K, V, Int64, Int64?) -> Int64?
   after_update : (K, V, Int64, Int64?) -> Int64?
 }
+
+type ExpiryWheel
+pub fn ExpiryWheel::advance(Self, Int64) -> Array[Int64]
+pub fn ExpiryWheel::cancel(Self, Int64) -> Unit
+pub fn ExpiryWheel::is_empty(Self) -> Bool
+pub fn ExpiryWheel::new() -> Self
+pub fn ExpiryWheel::schedule(Self, Int64, Int64, Int64) -> Unit
+pub fn ExpiryWheel::size(Self) -> Int32
 
 // Type aliases
 pub type Clock = () -> Int64

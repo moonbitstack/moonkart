@@ -4,12 +4,10 @@ import {
   "moonbitstack/moonkart",
   "moonbitstack/moonkart/policy",
   "moonbitstack/moonkart/tier",
-  "moonbitstack/moonbase/base16",
-  "moonbitstack/moonbase/base64",
+  "moonbitlang/core/buffer",
 }
 
 import {
-  "moonbitlang/core/buffer",
   "moonbitlang/core/hashmap",
 } for "test"
 

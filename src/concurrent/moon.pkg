@@ -1,6 +1,7 @@
 // The asynchronous cache: the same cache, with awaits and per-key coalesced loads.
 import {
   "moonbitstack/moonkart",
+  "moonbitstack/moonkart/policy",
   "moonbitstack/moonsync/lock" @synclock,
   "moonbitlang/async",
   "moonbitlang/core/hashmap",

@@ -85,10 +85,18 @@ test "an async function goes through the async cache" {
 }
 
 ///|
+test "a raising function propagates errors without caching them" {
+  let code = generate(
+    "#kart.cached(max_weight=\"64\")\nfn f(a : Int) -> Int raise {\n  a\n}",
+  )
+  assert_true(code.contains(flat("fn f_cached(a : Int) -> Int raise")))
+  assert_true(code.contains(flat("max_weight=64L")))
+}
+
+///|
 test "what cannot be cached is refused, with where" {
   let cases : Array[(String, String)] = [
     ("#kart.cached\nfn f() -> Unit {\n}", "returns what it remembers"),
-    ("#kart.cached\nfn f(a : Int) -> Int raise {\n  a\n}", "a raising function"),
     (
       "#kart.cached\nfn T::f(self : T) -> Int {\n  1\n}", "goes on a free function",
     ),

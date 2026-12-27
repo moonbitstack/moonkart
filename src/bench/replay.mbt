@@ -33,6 +33,8 @@ fn make(policy : String, cap : Int64) -> @moonkart.Cache[Int32, Unit] {
   match policy {
     "lru" => @moonkart.lru_cache(cap~)
     "s3fifo" => @moonkart.s3fifo_cache(cap~)
+    "arc" => @moonkart.arc_cache(cap~)
+    "lfu" => @moonkart.lfu_cache(cap~)
     _ => @moonkart.tinylfu_cache(cap~)
   }
 }

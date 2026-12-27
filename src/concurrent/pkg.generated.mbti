@@ -25,7 +25,9 @@ pub fn[K, V] AsyncBatchLoader::stats(Self[K, V]) -> @moonkart.CacheStats
 
 type AsyncCache[K, V]
 pub fn[K : Eq + Hash, V] AsyncCache::contains(Self[K, V], K) -> Bool
+#alias("_[_]")
 pub fn[K : Eq + Hash, V] AsyncCache::get(Self[K, V], K) -> V?
+pub async fn[K : Eq + Hash, V] AsyncCache::get_or_try_init(Self[K, V], K, async (K) -> V) -> V
 pub async fn[K : Eq + Hash, V] AsyncCache::get_with(Self[K, V], K, async (K) -> V, refresh_after? : Int64) -> V
 pub fn[K, V] AsyncCache::inner(Self[K, V]) -> @moonkart.Cache[K, V]
 pub fn[K : Eq + Hash, V] AsyncCache::insert(Self[K, V], K, V) -> V?
@@ -70,13 +72,18 @@ pub(all) struct Refresh[K] {
 
 type ShardedCache[K, V]
 pub fn[K : Eq + Hash, V] ShardedCache::contains(Self[K, V], K) -> Bool
+#alias("_[_]")
 pub fn[K : Eq + Hash, V] ShardedCache::get(Self[K, V], K) -> V?
 pub async fn[K : Eq + Hash, V] ShardedCache::get_with(Self[K, V], K, async (K) -> V) -> V
+pub fn[K, V] ShardedCache::has_fast_read(Self[K, V], Int32) -> Bool
 pub fn[K : Eq + Hash, V] ShardedCache::invalidate(Self[K, V], K) -> Bool
 pub fn[K : Eq + Hash, V] ShardedCache::invalidate_all(Self[K, V]) -> Unit
 pub fn[K : Eq + Hash, V] ShardedCache::new(make~ : (Int32) -> @moonkart.Cache[K, V], shards? : Int32) -> Self[K, V]
+pub fn[K : Eq + Hash, V] ShardedCache::new_s3fifo(Int64, shards? : Int32, clock? : () -> Int64) -> Self[K, V]
 pub fn[K : Eq + Hash, V] ShardedCache::peek(Self[K, V], K) -> V?
 pub fn[K : Eq + Hash, V] ShardedCache::purge_expired(Self[K, V]) -> Int64
+pub fn[K, V] ShardedCache::reader_count(Self[K, V], Int32) -> Int32
+#alias("_[_]=_")
 pub fn[K : Eq + Hash, V] ShardedCache::set(Self[K, V], K, V) -> Unit
 pub fn[K : Hash, V] ShardedCache::shard_of(Self[K, V], K) -> Int32
 pub fn[K, V] ShardedCache::shards(Self[K, V]) -> Int32

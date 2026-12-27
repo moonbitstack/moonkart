@@ -3,6 +3,8 @@ import {
   "moonbitstack/moonkart",
   "moonbitstack/moonkart/policy",
   "moonbitstack/moonkart/tier",
+  "moonbitstack/moonsync",
+  "moonbitstack/moonsync/lock" @synclock,
   "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/io",
@@ -17,6 +19,7 @@ import {
 options(
   targets: {
     "native.mbt": [ "native" ],
+    "log.mbt": [ "native" ],
     "disk_native_wbtest.mbt": [ "native" ],
     "tier_native_wbtest.mbt": [ "native" ],
   },

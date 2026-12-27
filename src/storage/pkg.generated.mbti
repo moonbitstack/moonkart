@@ -23,6 +23,7 @@ pub struct StorageCache[K, V] {
   // private fields
 }
 pub fn[K : Eq + Hash, V] StorageCache::apply_storage_event(Self[K, V], String) -> Bool
+pub fn[K : Eq + Hash, V] StorageCache::as_tier(Self[K, V]) -> @tier.StorageTier[K, V]
 pub fn[K, V] StorageCache::budget(Self[K, V]) -> Int64
 pub fn[K, V] StorageCache::cache(Self[K, V]) -> @moonkart.Cache[K, V]
 pub fn[K : Eq + Hash, V] StorageCache::contains(Self[K, V], K) -> Bool

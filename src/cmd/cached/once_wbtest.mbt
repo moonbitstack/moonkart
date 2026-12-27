@@ -46,6 +46,12 @@ test "count_calls goes with once too, and reads the store underneath" {
 }
 
 ///|
+test "once on a raising function propagates errors without caching them" {
+  let code = generate("#kart.once\nfn f() -> Int raise {\n  1\n}")
+  assert_true(code.contains(flat("fn f_once() -> Int raise")))
+}
+
+///|
 test "the new annotations refuse what they cannot mean" {
   let cases : Array[(String, String)] = [
     ("#kart.once\nfn f(a : Int) -> Int {\n  a\n}", "takes no arguments"),
@@ -56,7 +62,6 @@ test "the new annotations refuse what they cannot mean" {
       "written twice",
     ),
     ("#kart.once\nfn T::f(self : T) -> Int {\n  1\n}", "free function"),
-    ("#kart.once\nfn f() -> Int raise {\n  1\n}", "a raising function"),
   ]
   for one in cases {
     let (source, want) = one

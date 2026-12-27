@@ -52,6 +52,7 @@ pub fn[K, V] AsyncCache::inner(
 
 ///|
 /// Reads `key`, or `None`.
+#alias("_[_]")
 pub fn[K : Eq + Hash, V] AsyncCache::get(
   self : AsyncCache[K, V],
   key : K,
@@ -180,6 +181,50 @@ pub async fn[K : Eq + Hash, V] AsyncCache::get_with(
               Ok(value)
             } catch {
               e => Err(e)
+            }
+          })
+          ignore(self.in_flight.val.set(key, pending))
+          let result = pending.wait()
+          ignore(self.in_flight.val.remove(key))
+          match result {
+            Ok(v) => v
+            Err(e) => raise e
+          }
+        }
+      }
+  }
+}
+
+///|
+/// Coalesced fallible async initialization: if `key` is live it is returned
+/// immediately; otherwise concurrent callers share a single `loader(key)` run.
+/// Errors propagate to every waiter without caching or overwriting any
+/// existing live entry, and increment `load_failure_count`.
+pub async fn[K : Eq + Hash, V] AsyncCache::get_or_try_init(
+  self : AsyncCache[K, V],
+  key : K,
+  loader : async (K) -> V,
+) -> V {
+  match self.inner.get(key) {
+    Some(v) => v
+    None =>
+      match self.in_flight.val.get(key) {
+        Some(pending) =>
+          match pending.wait() {
+            Ok(v) => v
+            Err(e) => raise e
+          }
+        None => {
+          let pending : @async.Lazy[Result[V, Error]] = @async.Lazy(async fn() {
+            try {
+              let value = loader(key)
+              self.inner.set(key, value)
+              Ok(value)
+            } catch {
+              e => {
+                self.inner.stats().load_failure_count += 1L
+                Err(e)
+              }
             }
           })
           ignore(self.in_flight.val.set(key, pending))

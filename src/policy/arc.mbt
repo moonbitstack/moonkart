@@ -248,12 +248,3 @@ pub impl Policy for Arc with fn size(self : Arc) -> Int32 {
 
 ///|
 pub extend Arc with Policy::{admit, hit, forget, size}
-
-///|
-fn min_i64(a : Int64, b : Int64) -> Int64 {
-  if a < b {
-    a
-  } else {
-    b
-  }
-}

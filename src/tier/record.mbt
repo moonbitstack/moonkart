@@ -92,3 +92,17 @@ pub fn[K] encode_delete(encode_key : (K) -> Bytes, key : K) -> Bytes {
   buf.write_bytesview(kb.exact_view())
   buf.to_bytes()
 }
+
+///|
+/// Computes the Castagnoli CRC-32C checksum over `view` (polynomial `0x82F63B78`).
+pub fn crc32c(view : BytesView) -> UInt32 {
+  let mut crc : UInt32 = 0xffffffffU
+  for i = 0; i < view.length(); i = i + 1 {
+    crc = crc ^ view.at(i).to_uint()
+    for b = 0; b < 8; b = b + 1 {
+      let mask = if (crc & 1U) != 0U { 0x82f63b78U } else { 0U }
+      crc = (crc >> 1) ^ mask
+    }
+  }
+  crc ^ 0xffffffffU
+}

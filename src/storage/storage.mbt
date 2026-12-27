@@ -150,10 +150,7 @@ pub fn[K : Eq + Hash, V] StorageCache::contains(
 
 ///|
 /// Writes `key` to memory and to the store, then makes room if the budget is
-/// spent. A record larger than the whole budget is not written at all: it stays
-/// in memory, is counted as refused, and is gone when memory evicts it. A record
-/// the admission rule turns away is removed from the store again and counted as
-/// denied.
+/// spent.
 pub fn[K : Eq + Hash, V] StorageCache::set(
   self : StorageCache[K, V],
   key : K,
@@ -172,7 +169,7 @@ pub fn[K : Eq + Hash, V] StorageCache::set(
     self.tier.note_refused()
     return
   }
-  self.storage.set(self.text_of(key), @base64.encode(record.exact_view()))
+  self.storage.set(self.text_of(key), encode_base64(record.exact_view()))
   for victim in self.tier.admit(key, 0L, len) {
     self.storage.remove(self.text_of(victim))
   }
@@ -221,7 +218,7 @@ pub fn[K, V] StorageCache::text_of(
   self : StorageCache[K, V],
   key : K,
 ) -> String {
-  self.prefix + @base16.encode((self.encode_key)(key).exact_view())
+  self.prefix + encode_hex((self.encode_key)(key).exact_view())
 }
 
 ///|
@@ -299,17 +296,15 @@ fn[K : Eq + Hash, V] StorageCache::restore(self : StorageCache[K, V]) -> Unit {
 }
 
 ///|
-/// Hex without the library's error type leaking into a code path that already
-/// treats undecodable text as "not ours".
-fn decode_hex(text : StringView) -> Bytes? {
-  Some(@base16.decode(text)) catch {
-    _ => None
-  }
-}
-
-///|
-fn decode_base64(text : StringView) -> Bytes? {
-  Some(@base64.decode(text)) catch {
-    _ => None
-  }
+/// Exposes this `StorageCache` as a generic `@tier.StorageTier` handle for
+/// plugging into `@tier.HybridCache`.
+pub fn[K : Eq + Hash, V] StorageCache::as_tier(
+  self : StorageCache[K, V],
+) -> @tier.StorageTier[K, V] {
+  @tier.StorageTier::new(
+    get=fn(k) { self.get(k) },
+    set=fn(k, v) { self.set(k, v) },
+    remove=fn(k) { self.remove(k) },
+    contains=fn(k) { self.contains(k) },
+  )
 }

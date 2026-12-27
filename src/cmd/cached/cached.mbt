@@ -16,6 +16,7 @@ impl @gen.Generator for Cached with fn name(_) {
 let cached_spec : @attr.Spec = @attr.Spec::new("kart.cached")
   .optional("name", Str)
   .optional("capacity", Str)
+  .optional("max_weight", Str)
   .optional("policy", Str)
   .optional("ttl", Str)
   .optional("tti", Str)
@@ -108,6 +109,7 @@ fn wrapper(
   params : Array[@gen.Param],
   returns : String?,
   is_async : Bool,
+  is_raise : Bool,
   public : Bool,
   file : String,
   once : Bool,
@@ -166,6 +168,21 @@ fn wrapper(
     size != "0" else {
     fail("\{where_}: `capacity` is a positive number, not `\{size}`")
   }
+  let bound_arg = match args {
+    Some(a) =>
+      match a.str("max_weight") {
+        Some(mw) => {
+          guard mw is [_, ..] &&
+            mw.iter().all(c => c is ('0'..<='9')) &&
+            mw != "0" else {
+            fail("\{where_}: `max_weight` is a positive number, not `\{mw}`")
+          }
+          "max_weight=\{mw}L"
+        }
+        None => "cap=\{size}L"
+      }
+    None => "cap=1L"
+  }
   let expiry = match args {
     Some(a) =>
       if a.str("ttl") is Some(_) && a.str("tti") is Some(_) {
@@ -182,8 +199,9 @@ fn wrapper(
   let vis = if public { "pub " } else { "" }
   let holder = cached + "_store"
   let signature = names.mapi((i, p) => "\{p} : \{types[i]}").join(", ")
-  let inner = "@moonkart.\{build}(cap=\{size}L\{expiry})"
+  let inner = "@moonkart.\{build}(\{bound_arg}\{expiry})"
   let cache_type = "@moonkart.Cache[\{key_type}, \{value}]"
+  let raise_sig = if is_raise { " raise" } else { "" }
   let (store, store_type, run, ran) = if is_async {
     (
       "@concurrent.AsyncCache::new(\{inner})",
@@ -225,7 +243,7 @@ fn wrapper(
   (
     $|let \{holder} : \{store_type} = \{store}
     $|
-    $|\{vis}\{run}fn \{cached}(\{signature}) -> \{value} {
+    $|\{vis}\{run}fn \{cached}(\{signature}) -> \{value}\{raise_sig} {
     $|  match \{holder}.get(\{key}) {
     $|    Some(v) => v
     $|    None => {
@@ -302,14 +320,10 @@ impl @gen.Generator for Cached with fn generate(_, decls) {
         if owner is Some(_) {
           fail("\{at(note, file)}: the annotation goes on a free function")
         }
-        guard raw
-          is TopFuncDef(
-            fun_decl={ error_type: NoErrorType | Noraise(..), .. },
-            ..
-          ) else {
-          fail(
-            "\{at(note, file)}: a raising function cannot be remembered: there is nothing to keep when it raises",
-          )
+        let is_raise = match raw {
+          TopFuncDef(fun_decl={ error_type: NoErrorType | Noraise(..), .. }, ..) =>
+            false
+          _ => true
         }
         let once = @attr.name_of(note) == Some("kart.once")
         out.push(
@@ -319,6 +333,7 @@ impl @gen.Generator for Cached with fn generate(_, decls) {
             params,
             returns,
             is_async,
+            is_raise,
             public,
             file,
             once,

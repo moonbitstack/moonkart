@@ -2,10 +2,13 @@
 package "moonbitstack/moonkart/tier"
 
 import {
+  "moonbitstack/moonkart",
   "moonbitstack/moonkart/policy",
 }
 
 // Values
+pub fn crc32c(BytesView) -> UInt32
+
 pub fn[K, V] decode_record(BytesView, (Bytes) -> K?, (Bytes) -> V?) -> (K, V)?
 
 pub fn[K] encode_delete((K) -> Bytes, K) -> Bytes
@@ -21,6 +24,29 @@ pub let record_put : Byte
 // Errors
 
 // Types and methods
+type HybridCache[K, V]
+pub fn[K : Eq + Hash, V] HybridCache::contains(Self[K, V], K) -> Bool
+#alias("_[_]")
+pub fn[K : Eq + Hash, V] HybridCache::get(Self[K, V], K) -> V?
+pub fn[K, V] HybridCache::l1(Self[K, V]) -> @moonkart.Cache[K, V]
+pub fn[K, V] HybridCache::l2(Self[K, V]) -> StorageTier[K, V]
+pub fn[K, V] HybridCache::new(@moonkart.Cache[K, V], StorageTier[K, V], write_policy? : WritePolicy) -> Self[K, V]
+pub fn[K : Eq + Hash, V] HybridCache::remove(Self[K, V], K) -> Bool
+#alias("_[_]=_")
+pub fn[K : Eq + Hash, V] HybridCache::set(Self[K, V], K, V) -> Unit
+pub fn[K, V] HybridCache::size(Self[K, V]) -> Int64
+pub fn[K : Eq + Hash, V] HybridCache::spill(&@policy.Policy, StorageTier[K, V], weigher? : (K, V) -> Int64, clock? : () -> Int64, expiry? : @moonkart.Expiry[K, V]) -> Self[K, V]
+pub fn[K, V] HybridCache::stats(Self[K, V]) -> HybridStats
+
+pub(all) struct HybridStats {
+  mut l1_hits : Int64
+  mut l2_hits : Int64
+  mut misses : Int64
+  mut spills : Int64
+  mut writes_l2 : Int64
+  mut promotions : Int64
+}
+
 pub(all) struct Record {
   slot : Int64
   len : Int32
@@ -34,6 +60,18 @@ pub(all) struct Stats {
   mut entries : Int64
   mut bytes : Int64
 }
+
+pub struct StorageTier[K, V] {
+  get : (K) -> V?
+  set : (K, V) -> Unit
+  remove : (K) -> Bool
+  contains : (K) -> Bool
+}
+pub fn[K, V] StorageTier::new(get~ : (K) -> V?, set~ : (K, V) -> Unit, remove~ : (K) -> Bool, contains~ : (K) -> Bool) -> Self[K, V]
+pub fn[K, V] StorageTier::tier_contains(Self[K, V], K) -> Bool
+pub fn[K, V] StorageTier::tier_get(Self[K, V], K) -> V?
+pub fn[K, V] StorageTier::tier_remove(Self[K, V], K) -> Bool
+pub fn[K, V] StorageTier::tier_set(Self[K, V], K, V) -> Unit
 
 type Tier[K]
 pub fn[K : Eq + Hash] Tier::admit(Self[K], K, Int64, Int32) -> Array[K]
@@ -52,6 +90,11 @@ pub fn[K] Tier::record_seen(Self[K], K) -> Unit
 pub fn[K : Eq + Hash] Tier::restore(Self[K], K, Int64, Int32) -> Unit
 pub fn[K : Eq + Hash] Tier::shrink(Self[K]) -> Array[K]
 pub fn[K] Tier::stats(Self[K]) -> Stats
+
+pub(all) enum WritePolicy {
+  SpillOnEvict
+  WriteThrough
+}
 
 // Type aliases
 

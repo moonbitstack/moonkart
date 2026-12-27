@@ -37,3 +37,14 @@ test "parse_keys reads the first column and skips the weight columns" {
   assert_eq(keys[1], 2)
   assert_eq(keys[2], 3)
 }
+
+///|
+test "zipf_scan_trace stresses scan resistance across policies" {
+  let keys = @bench.zipf_scan_trace(4000, 400, 1.8, 300)
+  assert_eq(keys.length(), 4000)
+  let lru = @bench.hit_rate(keys, "lru", 150L)
+  let s3 = @bench.hit_rate(keys, "s3fifo", 150L)
+  let tlfu = @bench.hit_rate(keys, "tinylfu", 150L)
+  assert_true(s3 >= lru)
+  assert_true(tlfu >= lru)
+}
