@@ -78,21 +78,25 @@ pub async fn[
   admission~ : @policy.Admission = ByValue,
 ) -> DiskCache[K, V] {
   let encode_key = fn(k : K) -> Bytes {
-    @utf8.encode(@json.ToJson::to_json(k).stringify())
+    @utf8.encode(@moonjson.dumps(@json.ToJson::to_json(k)))
   }
   let decode_key = fn(b : Bytes) -> K? {
     let text = @utf8.decode(b[:]) catch { _ => return None }
-    let j = @json.parse(text) catch { _ => return None }
+    let j = @moonjson.loads(text, flavor=@moonjson.strict) catch {
+      _ => return None
+    }
     Some(@json.from_json(j)) catch {
       _ => None
     }
   }
   let encode_value = fn(v : V) -> Bytes {
-    @utf8.encode(@json.ToJson::to_json(v).stringify())
+    @utf8.encode(@moonjson.dumps(@json.ToJson::to_json(v)))
   }
   let decode_value = fn(b : Bytes) -> V? {
     let text = @utf8.decode(b[:]) catch { _ => return None }
-    let j = @json.parse(text) catch { _ => return None }
+    let j = @moonjson.loads(text, flavor=@moonjson.strict) catch {
+      _ => return None
+    }
     Some(@json.from_json(j)) catch {
       _ => None
     }

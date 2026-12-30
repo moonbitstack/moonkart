@@ -13,6 +13,7 @@ import {
   "moonbitlang/core/ref",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
+  "moonbitstack/moonjson",
   "moonbitstack/moonvar/fixed",
 }
 

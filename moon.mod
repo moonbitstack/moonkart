@@ -45,6 +45,7 @@ description = "A cache for MoonBit: bounded by count or weight, with expiry, loa
 
 import {
   "moonbitstack/moonast@0.6.0",
+  "moonbitstack/moonjson@0.8.0",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
   "moonbitstack/moonknob@0.5.0",
